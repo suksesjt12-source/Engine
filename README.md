@@ -63,7 +63,7 @@ The core and POSIX process adapter are cross-compiled with the Android NDK for `
 - [x] Runtime package provenance/integrity JSON Schema and unconfigured manifest template
 - [x] Runtime manifest parser with artifact SHA-256 verification and package-root path containment
 - [x] Role-bound package verification for AArch64 Wine ELF, FEX ARM64EC PE and FEX WoW64 ARM64 PE
-- [ ] Cryptographic publisher signature verification and real Wine/FEX package compatibility
+- [x] Detached Ed25519 signature verification with caller-provisioned trusted public key (libsodium); publisher key provisioning and real Wine/FEX compatibility remain open
 - [ ] Manifest parsing, SHA-256 artifact verification and package-to-filesystem binding
 - [ ] Runtime ABI and device-level integration verification
 - [ ] Verified Android Wine + FEXCore WoW64 package integration
@@ -83,4 +83,4 @@ The Engine core is intended to use the MIT License. Third-party components retai
 
 The runtime package verifier now supports a detached Ed25519 signature over the exact manifest bytes. The signature is supplied as a 128-character hexadecimal sidecar file; the trusted 32-byte public key is supplied by the caller in hexadecimal and must come from an independent trust store, never from the downloaded package. `verify_signed_runtime_package` verifies the signature before invoking the full manifest, artifact-hash and ELF/PE role checks. Host tests cover a valid signature, an untrusted key and manifest tampering.
 
-The implementation vendors TweetNaCl (20140427) for portable Ed25519 verification across host and Android ARM64. TweetNaCl is a compact reference implementation and has not had an independent security audit in this repository. SHA-256 and Ed25519 verification do not establish that Wine and FEX interoperate or that a package is safe to execute. No trusted production public key or signed Wine/FEX release package is provisioned yet.
+Production Ed25519 verification uses libsodium 1.0.22 through its detached-signature API. The pinned release is built from source in host and Android ARM64 CI; see [THIRD_PARTY.md](THIRD_PARTY.md) for the release hash and license. TweetNaCl remains only as a test fixture signer and is not linked into the production runtime library. SHA-256 and Ed25519 verification do not establish that Wine and FEX interoperate or that a package is safe to execute. No trusted production public key or signed Wine/FEX release package is provisioned yet.
