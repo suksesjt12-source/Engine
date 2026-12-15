@@ -23,7 +23,9 @@ void write_elf(const std::filesystem::path& path, unsigned char elf_class,
 
 void write_android_elf(const std::filesystem::path& path,
                        const std::string& interpreter,
-                       const std::string& needed) {
+                       const std::string& needed,
+                       bool duplicate_string_table = false,
+                       bool duplicate_string_table_size = false) {
     const std::uint64_t interp_offset = 0x100;
     const std::uint64_t dynamic_offset = 0x140;
     const std::uint64_t strings_offset = 0x200;
@@ -56,7 +58,10 @@ void write_android_elf(const std::filesystem::path& path,
     phdrs[1].p_type = PT_DYNAMIC;
     phdrs[1].p_flags = PF_R;
     phdrs[1].p_offset = dynamic_offset;
-    phdrs[1].p_filesz = 4 * sizeof(Elf64_Dyn);
+    const auto dynamic_count = static_cast<std::size_t>(
+        4 + (duplicate_string_table ? 1 : 0) +
+        (duplicate_string_table_size ? 1 : 0));
+    phdrs[1].p_filesz = dynamic_count * sizeof(Elf64_Dyn);
     phdrs[1].p_memsz = phdrs[1].p_filesz;
     phdrs[2].p_type = PT_LOAD;
     phdrs[2].p_flags = PF_R;
@@ -67,15 +72,25 @@ void write_android_elf(const std::filesystem::path& path,
     phdrs[2].p_align = 0x1000;
     std::memcpy(bytes.data() + header.e_phoff, phdrs.data(), sizeof(phdrs));
 
-    std::array<Elf64_Dyn, 4> dynamic{};
-    dynamic[0].d_tag = DT_STRTAB;
-    dynamic[0].d_un.d_ptr = strings_offset;
-    dynamic[1].d_tag = DT_STRSZ;
-    dynamic[1].d_un.d_val = needed.size() + 1;
-    dynamic[2].d_tag = DT_NEEDED;
-    dynamic[2].d_un.d_val = 0;
-    dynamic[3].d_tag = DT_NULL;
-    std::memcpy(bytes.data() + dynamic_offset, dynamic.data(), sizeof(dynamic));
+    std::vector<Elf64_Dyn> dynamic;
+    Elf64_Dyn strtab{};
+    strtab.d_tag = DT_STRTAB;
+    strtab.d_un.d_ptr = strings_offset;
+    dynamic.push_back(strtab);
+    if (duplicate_string_table) dynamic.push_back(strtab);
+    Elf64_Dyn strsz{};
+    strsz.d_tag = DT_STRSZ;
+    strsz.d_un.d_val = needed.size() + 1;
+    dynamic.push_back(strsz);
+    if (duplicate_string_table_size) dynamic.push_back(strsz);
+    Elf64_Dyn needed_entry{};
+    needed_entry.d_tag = DT_NEEDED;
+    needed_entry.d_un.d_val = 0;
+    dynamic.push_back(needed_entry);
+    dynamic.push_back(Elf64_Dyn{});
+    dynamic.back().d_tag = DT_NULL;
+    std::memcpy(bytes.data() + dynamic_offset, dynamic.data(),
+                dynamic.size() * sizeof(Elf64_Dyn));
     std::memcpy(bytes.data() + interp_offset, interpreter.c_str(), interpreter.size() + 1);
     std::memcpy(bytes.data() + strings_offset, needed.c_str(), needed.size() + 1);
 
@@ -140,6 +155,18 @@ int main() {
     assert(bionic.valid_elf && bionic.passes_android_bionic_screen);
     assert(bionic.interpreter_path == "/system/bin/linker64");
     assert(bionic.needed_libraries.size() == 1 && bionic.needed_libraries[0] == "libc.so");
+
+    const auto duplicate_strtab = base / "duplicate-strtab";
+    write_android_elf(duplicate_strtab, "/system/bin/linker64", "libc.so", true, false);
+    auto rejected_duplicate_strtab = engine::inspect_android_bionic_elf(duplicate_strtab.string());
+    assert(!rejected_duplicate_strtab.passes_android_bionic_screen);
+    assert(rejected_duplicate_strtab.error.find("multiple DT_STRTAB") != std::string::npos);
+
+    const auto duplicate_strsz = base / "duplicate-strsz";
+    write_android_elf(duplicate_strsz, "/system/bin/linker64", "libc.so", false, true);
+    auto rejected_duplicate_strsz = engine::inspect_android_bionic_elf(duplicate_strsz.string());
+    assert(!rejected_duplicate_strsz.passes_android_bionic_screen);
+    assert(rejected_duplicate_strsz.error.find("multiple DT_STRSZ") != std::string::npos);
 
     const auto glibc_interpreter = base / "glibc-interpreter";
     write_android_elf(glibc_interpreter, "/lib/ld-linux-aarch64.so.1", "libc.so");

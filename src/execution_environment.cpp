@@ -220,16 +220,31 @@ AndroidBionicElfInspection inspect_android_bionic_elf(const std::string& path) {
     std::uint64_t string_table_size = 0;
     std::vector<std::uint64_t> needed_offsets;
     std::uint64_t soname_offset = std::numeric_limits<std::uint64_t>::max();
+    bool seen_string_table = false;
+    bool seen_string_table_size = false;
     bool dynamic_terminated = false;
     for (const auto& entry : dynamic_entries) {
         if (entry.d_tag == DT_NULL) {
             dynamic_terminated = true;
             break;
         }
-        if (entry.d_tag == DT_STRTAB) string_table_address = entry.d_un.d_ptr;
-        else if (entry.d_tag == DT_STRSZ) string_table_size = entry.d_un.d_val;
-        else if (entry.d_tag == DT_NEEDED) needed_offsets.push_back(entry.d_un.d_val);
-        else if (entry.d_tag == DT_SONAME) {
+        if (entry.d_tag == DT_STRTAB) {
+            if (seen_string_table) {
+                result.error = "ELF dynamic table contains multiple DT_STRTAB entries.";
+                return result;
+            }
+            seen_string_table = true;
+            string_table_address = entry.d_un.d_ptr;
+        } else if (entry.d_tag == DT_STRSZ) {
+            if (seen_string_table_size) {
+                result.error = "ELF dynamic table contains multiple DT_STRSZ entries.";
+                return result;
+            }
+            seen_string_table_size = true;
+            string_table_size = entry.d_un.d_val;
+        } else if (entry.d_tag == DT_NEEDED) {
+            needed_offsets.push_back(entry.d_un.d_val);
+        } else if (entry.d_tag == DT_SONAME) {
             if (soname_offset != std::numeric_limits<std::uint64_t>::max()) {
                 result.error = "ELF dynamic table contains multiple DT_SONAME entries.";
                 return result;
