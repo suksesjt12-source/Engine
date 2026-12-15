@@ -2,7 +2,7 @@
 
 A standalone Android PC-game runtime engine. The project owns its runtime architecture and integrates established open-source components through explicit backend adapters.
 
-> Early development: the repository contains a portable runtime core and Windows execution preflight contracts. It does not yet launch Windows games. Wine, FEX, DXVK and Vulkan are not yet bundled or operational.
+> Early development: the repository contains a portable runtime core, filesystem discovery and static ELF ABI preflight. It does not yet launch Windows games. Wine, FEX, DXVK and Vulkan are not yet bundled or operational.
 
 ## Project principles
 
@@ -19,9 +19,9 @@ Runtime Core
   ├── Configuration and lifecycle
   ├── Backend interfaces and capability model
   ├── Windows execution preflight
-  │     ├── Linux userspace requirement
-  │     ├── Wine requirement
-  │     └── CPU translator requirement
+  │     ├── Linux userspace discovery
+  │     ├── Wine ELF inspection
+  │     └── CPU translator ELF/ABI inspection
   ├── Graphics backend interface
   │     ├── Vulkan device/surface path (planned)
   │     └── DXVK integration (planned)
@@ -50,10 +50,11 @@ The portable core is cross-compiled with the Android NDK for `arm64-v8a`. Androi
 - [x] Runtime-core lifecycle and configuration foundation
 - [x] Backend interfaces and capability model
 - [x] Windows launch request and execution-layer preflight validation
-- [x] Filesystem discovery for rootfs, Wine and CPU translator paths (presence only)
-- [x] Host core tests and execution preflight tests
+- [x] Filesystem discovery and static ELF architecture checks
+- [x] ABI gate for x86/x86-64 Wine guest binary and AArch64 translator
+- [x] Host core and execution preflight tests
 - [ ] Android NDK build verification
-- [ ] Android platform adapter
+- [ ] Android platform process adapter
 - [ ] Linux userspace and Wine integration
 - [ ] Compatible CPU translation integration
 - [ ] Vulkan device and surface integration
