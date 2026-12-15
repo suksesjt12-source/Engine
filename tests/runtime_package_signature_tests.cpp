@@ -40,7 +40,7 @@ int main() {
     const char* h1 = "db825324fe88e8c66b386d4bd42030a16d51e4b90959cffa84fde3fde39732c9";
     const char* h2 = "f60d2019e7a10b0b7cc7c8b143d7bc778860254bef6532c546fcb37cc0a9be49";
     const char* h3 = "409b5b7390bfe5babe4fdca176344d137fb483c49f55e3a2c2adfd0ba271774c";
-    std::string m = std::string(R"({"schema_version":1,"package_id":"signed","target":{"os":"android","abi":"arm64-v8a","minimum_android_api":26},"integration":{"cpu_translation":"fexcore","wine_mode":"wow64-arm64ec"},"components":[)") +
+    std::string m = std::string(R"({"schema_version":1,"package_id":"signed","target":{"os":"android","abi":"arm64-v8a","host_libc":"bionic","minimum_android_api":26},"integration":{"cpu_translation":"fexcore","wine_mode":"wow64-arm64ec"},"components":[)") +
         R"({"id":"wine","source":"https://example.org/wine","revision":"0123456789012345678901234567890123456789","version":"1","build_id":"w","license":"LGPL","target_triple":"aarch64-linux-android","artifacts":[{"role":"wine-host","path":"bin/wine","sha256":")" + h1 + R"("}]},)" +
         R"({"id":"fex-arm64ec","source":"https://example.org/fex","revision":"0123456789012345678901234567890123456789","version":"1","build_id":"f","license":"MIT","target_triple":"arm64ec-w64-mingw32","artifacts":[{"role":"fex-arm64ec","path":"lib/ec.dll","sha256":")" + h2 + R"("}]},)" +
         R"({"id":"fex-wow64","source":"https://example.org/fex","revision":"0123456789012345678901234567890123456789","version":"1","build_id":"f","license":"MIT","target_triple":"aarch64-w64-mingw32","artifacts":[{"role":"fex-wow64","path":"lib/wow.dll","sha256":")" + h3 + R"("}]}]})";
