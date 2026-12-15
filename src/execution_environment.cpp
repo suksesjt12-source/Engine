@@ -131,7 +131,7 @@ AndroidBionicElfInspection inspect_android_bionic_elf(const std::string& path) {
         header.e_ident[EI_MAG3] != ELFMAG3 ||
         header.e_ident[EI_CLASS] != ELFCLASS64 ||
         header.e_ident[EI_DATA] != ELFDATA2LSB ||
-        header.e_machine != EM_AARCH64) {
+        header.e_machine != EM_AARCH64 || header.e_type != ET_DYN) {
         result.error = "Wine host must be a little-endian ELF64 AArch64 binary.";
         return result;
     }
@@ -188,6 +188,10 @@ AndroidBionicElfInspection inspect_android_bionic_elf(const std::string& path) {
     if (!input.read(interpreter.data(), static_cast<std::streamsize>(interpreter.size())) ||
         interpreter.back() != '\0') {
         result.error = "ELF PT_INTERP is truncated or not NUL-terminated.";
+        return result;
+    }
+    if (std::find(interpreter.begin(), interpreter.end() - 1, '\\0') != interpreter.end() - 1) {
+        result.error = "ELF PT_INTERP contains embedded NUL data.";
         return result;
     }
     result.interpreter_path.assign(interpreter.data());
@@ -277,6 +281,12 @@ AndroidBionicElfInspection inspect_android_bionic_elf(const std::string& path) {
             return result;
         }
         result.needed_libraries.push_back(std::move(name));
+    }
+
+    if (std::find(result.needed_libraries.begin(), result.needed_libraries.end(), "libc.so") ==
+        result.needed_libraries.end()) {
+        result.error = "Wine host DT_NEEDED does not declare Android Bionic libc.so.";
+        return result;
     }
 
     result.valid_elf = true;
