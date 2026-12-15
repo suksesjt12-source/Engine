@@ -1,4 +1,5 @@
 #include "engine/runtime_package_manifest.hpp"
+#include "engine/execution_environment.hpp"
 #include <array>
 #include <cassert>
 #include <cstring>
