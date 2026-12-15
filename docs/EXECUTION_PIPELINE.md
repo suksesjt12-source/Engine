@@ -87,7 +87,7 @@ Detached Ed25519 signature verification is implemented as described below. The v
 
 After signature verification, the function runs the complete package verifier: manifest structure, path containment, SHA-256 digests, and required Wine/FEX ELF/PE roles. A changed manifest, malformed signature or wrong public key is rejected. Tests use a fixed RFC 8032 test key only; its private key is test-only and is not embedded in production code.
 
-The verifier uses the TweetNaCl 20140427 C reference implementation, vendored under `third_party/tweetnacl`. It is portable to the host and Android NDK. The upstream reference implementation has not been independently audited as part of this project; deployments requiring stronger assurance should replace it with a maintained, independently audited cryptographic library. The OS-backed `/dev/urandom` adapter exists only to satisfy TweetNaCl's key-generation symbol; Engine uses the library for verification and does not generate signing keys.
+Production verification uses libsodium 1.0.22 through `crypto_sign_verify_detached`. The pinned source archive is hash-verified and built separately for host and Android ARM64 in CI. Test signing fixtures are also generated with libsodium; no TweetNaCl code is linked into the production runtime or required by the signature test target.
 
 This feature does not provision a production trust store, rotate/revoke keys, fetch signed packages, or authorize execution. The caller must pin/provision the public key securely and must not accept a public key shipped alongside the package.
 
