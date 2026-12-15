@@ -50,6 +50,7 @@ The portable core is cross-compiled with the Android NDK for `arm64-v8a`. Androi
 - [x] Runtime-core lifecycle and configuration foundation
 - [x] Backend interfaces and capability model
 - [x] Windows launch request and execution-layer preflight validation
+- [x] Filesystem discovery for rootfs, Wine and CPU translator paths (presence only)
 - [x] Host core tests and execution preflight tests
 - [ ] Android NDK build verification
 - [ ] Android platform adapter
