@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(engine_runtime VERSION 0.3.0 LANGUAGES CXX)
+project(engine_runtime VERSION 0.3.0 LANGUAGES C CXX)
 
 option(ENGINE_BUILD_TESTS "Build runtime-core tests" ON)
 option(ENGINE_BUILD_CLI "Build the diagnostic CLI" ON)
@@ -10,11 +10,14 @@ add_library(engine_core
     src/execution_environment.cpp
     src/wine_fex_package.cpp
     src/runtime_package_manifest.cpp
+    src/runtime_package_signature.cpp
+    third_party/tweetnacl/tweetnacl.c
+    third_party/tweetnacl/randombytes.c
 )
 if(UNIX OR ANDROID)
     target_sources(engine_core PRIVATE src/process_adapter.cpp)
 endif()
-target_include_directories(engine_core PUBLIC include)
+target_include_directories(engine_core PUBLIC include PRIVATE third_party/tweetnacl)
 target_compile_features(engine_core PUBLIC cxx_std_20)
 set_target_properties(engine_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
@@ -50,6 +53,11 @@ if(ENGINE_BUILD_TESTS)
     add_executable(runtime_package_manifest_tests tests/runtime_package_manifest_tests.cpp)
     target_link_libraries(runtime_package_manifest_tests PRIVATE engine_core)
     add_test(NAME runtime_package_manifest_tests COMMAND runtime_package_manifest_tests)
+
+    add_executable(runtime_package_signature_tests tests/runtime_package_signature_tests.cpp)
+    target_include_directories(runtime_package_signature_tests PRIVATE third_party/tweetnacl)
+    target_link_libraries(runtime_package_signature_tests PRIVATE engine_core)
+    add_test(NAME runtime_package_signature_tests COMMAND runtime_package_signature_tests)
 
     add_executable(runtime_package_abi_tests tests/runtime_package_abi_tests.cpp)
     target_link_libraries(runtime_package_abi_tests PRIVATE engine_core)
