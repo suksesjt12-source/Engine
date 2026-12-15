@@ -219,6 +219,7 @@ AndroidBionicElfInspection inspect_android_bionic_elf(const std::string& path) {
     std::uint64_t string_table_address = 0;
     std::uint64_t string_table_size = 0;
     std::vector<std::uint64_t> needed_offsets;
+    std::uint64_t soname_offset = std::numeric_limits<std::uint64_t>::max();
     bool dynamic_terminated = false;
     for (const auto& entry : dynamic_entries) {
         if (entry.d_tag == DT_NULL) {
@@ -228,6 +229,13 @@ AndroidBionicElfInspection inspect_android_bionic_elf(const std::string& path) {
         if (entry.d_tag == DT_STRTAB) string_table_address = entry.d_un.d_ptr;
         else if (entry.d_tag == DT_STRSZ) string_table_size = entry.d_un.d_val;
         else if (entry.d_tag == DT_NEEDED) needed_offsets.push_back(entry.d_un.d_val);
+        else if (entry.d_tag == DT_SONAME) {
+            if (soname_offset != std::numeric_limits<std::uint64_t>::max()) {
+                result.error = "ELF dynamic table contains multiple DT_SONAME entries.";
+                return result;
+            }
+            soname_offset = entry.d_un.d_val;
+        }
     }
     if (!dynamic_terminated || string_table_address == 0 ||
         string_table_size == 0 || string_table_size > 16U * 1024U * 1024U) {
@@ -258,6 +266,28 @@ AndroidBionicElfInspection inspect_android_bionic_elf(const std::string& path) {
     if (!input.read(string_table.data(), static_cast<std::streamsize>(string_table.size()))) {
         result.error = "Cannot read ELF dynamic string table.";
         return result;
+    }
+
+    if (soname_offset != std::numeric_limits<std::uint64_t>::max()) {
+        if (soname_offset >= string_table.size()) {
+            result.error = "ELF DT_SONAME offset is outside the dynamic string table.";
+            return result;
+        }
+        const auto begin = string_table.begin() + static_cast<std::ptrdiff_t>(soname_offset);
+        const auto end = std::find(begin, string_table.end(), '\0');
+        if (end == string_table.end() || end == begin) {
+            result.error = "ELF DT_SONAME is empty or not NUL-terminated.";
+            return result;
+        }
+        result.soname.assign(begin, end);
+        if (result.soname.find('/') != std::string::npos) {
+            result.error = "ELF DT_SONAME must be a library name, not a path.";
+            return result;
+        }
+        if (looks_like_glibc_dependency(result.soname)) {
+            result.error = "ELF DT_SONAME contains a glibc-specific library name: " + result.soname;
+            return result;
+        }
     }
 
     for (const auto offset : needed_offsets) {
