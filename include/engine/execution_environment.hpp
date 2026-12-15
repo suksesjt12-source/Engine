@@ -3,6 +3,7 @@
 #include "engine/execution_pipeline.hpp"
 
 #include <string>
+#include <vector>
 
 namespace engine {
 
@@ -12,7 +13,6 @@ struct ExecutionEnvironmentPaths {
     std::string translator_binary;
 };
 
-// ELF architecture is inspected from file headers only; binaries are never executed.
 enum class BinaryArchitecture {
     Unknown,
     X86,
@@ -28,6 +28,19 @@ struct BinaryInspection {
 
 [[nodiscard]] BinaryInspection inspect_elf_binary(const std::string& path);
 
+// A static ELF preflight only. Passing this screen does not prove that every
+// dependency exists on the device or that the binary can be executed.
+struct AndroidBionicElfInspection {
+    bool valid_elf{false};
+    bool passes_android_bionic_screen{false};
+    std::string interpreter_path;
+    std::vector<std::string> needed_libraries;
+    std::string error;
+};
+
+[[nodiscard]] AndroidBionicElfInspection inspect_android_bionic_elf(
+    const std::string& path);
+
 // Discovers files on disk and inspects ELF machine/class metadata only.
 [[nodiscard]] ExecutionLayerStatus discover_execution_layers(
     const ExecutionEnvironmentPaths& paths,
@@ -39,9 +52,6 @@ struct AbiValidation {
     std::string error;
 };
 
-// Linux frontend: Wine guest binary matches the game architecture.
-// Embedded FEXCore/WoW64: Wine itself is an AArch64 host binary.
-// In both modes, the translation component must be AArch64.
 [[nodiscard]] AbiValidation validate_execution_abi(
     GuestArchitecture game_architecture,
     BinaryArchitecture wine_architecture,
