@@ -51,6 +51,10 @@ These roles are necessary but insufficient. The manifest's Bionic declaration is
 - FEXCore/Wine WoW64 mode requires an explicit declaration that Wine contains the compatible integration.
 - These are declarative gates, not proof that supplied components interoperate.
 
+## Signed package to launch-context bridge
+
+`load_signed_runtime_package_for_launch` now verifies the detached manifest signature with an independently supplied trusted public key, performs the package ABI/hash checks, resolves the `wine-host` artifact under the canonical package root, and returns a launch context for `WindowsGameSession`. The FEXCore/WoW64 integration flags in that context represent the signed manifest's declared integration contract only; they do not prove runtime interoperability or replace device testing. Callers must keep the package directory protected from modification between verification and process launch.
+
 ## Not implemented yet
 
 Engine does not yet select or build a Wine/FEX source pair, provision a runtime userspace, validate Android libc/dependencies, inspect PE exports/imports, establish Wine/FEX interoperability, create a Vulkan surface, integrate DXVK, or execute a validated Windows game. The new Wine process coordinator is only a process-launch boundary; it does not supply the missing runtime components. No Wine/FEX runtime package is currently bundled or operational.
