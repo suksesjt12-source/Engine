@@ -65,3 +65,17 @@ The example is deliberately not a usable package manifest: all revision, build-I
 `verify_runtime_package_manifest(manifest_path, package_root)` now parses schema-v1 JSON, requires the Android ARM64 + FEXCore/WoW64-ARM64EC integration identity, checks the three required component IDs, validates immutable revision and SHA-256 field shapes, and verifies each artifact's digest against its actual file. Artifact paths must be relative, may not contain dot/traversal segments, must resolve to regular files, and must remain inside the canonical package root (including symlink resolution). The parser rejects duplicate JSON keys and applies a 4 MiB manifest size and 64-level nesting limit.
 
 This is an integrity and package-layout gate only. SHA-256 does not authenticate who published a package. The manifest is not yet cryptographically signed; no actual Wine/FEX release artifacts have been selected or bundled; PE import/export compatibility, Android dynamic dependencies, Wine configuration and device execution remain unverified.
+
+
+## Role-bound package ABI verification
+
+Schema-v1 artifacts now carry a semantic `role`: `wine-host`, `fex-arm64ec`, or `fex-wow64`. The new `verify_runtime_package` entry point first performs manifest, path-containment and SHA-256 checks, then inspects the actual files associated with those roles:
+- `wine-host`: AArch64 ELF.
+- `fex-arm64ec`: PE machine `0xA641`.
+- `fex-wow64`: ARM64 PE machine `0xAA64`.
+
+The verifier rejects missing, duplicate or unknown runtime roles and wrong binary machine types. Host fixtures cover both a valid role-to-binary package and a machine mismatch. This remains a static compatibility preflight: it does not inspect PE imports/exports, dynamic linker dependencies, Wine build options or runtime behavior, and it does not establish that the pinned upstream revisions are mutually compatible.
+
+## Publisher authenticity
+
+Publisher signature verification is still not enabled. A SHA-256 digest in a manifest detects accidental or malicious artifact changes only when the manifest itself is trusted; it does not authenticate the manifest author. The next security gate needs a vetted Ed25519 implementation available on both Android and host builds, a separately provisioned trusted public key, a canonical signed payload format, and negative tests for modified payloads, unknown keys and invalid signatures. Until then, do not treat downloaded manifests as trusted or execute packages from untrusted sources.
