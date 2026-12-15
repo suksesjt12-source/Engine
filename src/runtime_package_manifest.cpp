@@ -39,7 +39,7 @@ std::string digest(const std::filesystem::path& p){std::ifstream f(p,std::ios::b
 const std::string* gs(const J* j){return j?j->s():nullptr;}
 bool hexn(std::string s,size_t n){if(s.size()!=n)return false;for(char c:s)if(!((c>='0'&&c<='9')||(c>='a'&&c<='f')||(c>='A'&&c<='F')))return false;return true;}
 }}
-RuntimeManifestVerification engine::verify_runtime_package_manifest(const std::string& mf,const std::string& root){
+engine::RuntimeManifestVerification engine::verify_runtime_package_manifest(const std::string& mf,const std::string& root){
  RuntimeManifestVerification r;auto err=[&](std::string s){r.errors.push_back(std::move(s));};
  std::ifstream f(mf,std::ios::binary);if(!f){err("Cannot open manifest.");return r;}std::string raw((std::istreambuf_iterator<char>(f)),{});if(raw.size()>4*1024*1024){err("Manifest exceeds 4 MiB.");return r;}
  Parser p{std::move(raw)};J j;if(!p.parse(j)){err("Invalid JSON: "+p.err);return r;}
@@ -62,5 +62,4 @@ RuntimeManifestVerification engine::verify_runtime_package_manifest(const std::s
  }}
  for(auto& id:required)if(!seen.count(id))err("Required component missing: "+id);
  r.valid=r.errors.empty();return r;
-}
 }
