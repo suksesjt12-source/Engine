@@ -85,4 +85,25 @@ if(ENGINE_BUILD_TESTS)
         target_link_libraries(windows_game_runner_tests PRIVATE engine_core)
         add_test(NAME windows_game_runner_tests COMMAND windows_game_runner_tests)
     endif()
+
+    # The tests use assert() as their lightweight assertion mechanism. Release
+    # builds define NDEBUG by default, so explicitly keep assertions enabled.
+    set(engine_test_targets
+        engine_core_tests
+        execution_pipeline_tests
+        execution_environment_tests
+        wine_fex_package_tests
+        runtime_package_manifest_tests
+        runtime_package_signature_tests
+        runtime_package_abi_tests
+    )
+    if(UNIX OR ANDROID)
+        list(APPEND engine_test_targets process_adapter_tests windows_game_runner_tests)
+    endif()
+    foreach(test_target IN LISTS engine_test_targets)
+        target_compile_options(${test_target} PRIVATE
+            $<$<CXX_COMPILER_ID:GNU,Clang>:-UNDEBUG>
+            $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG>
+        )
+    endforeach()
 endif()
