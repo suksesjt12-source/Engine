@@ -1,7 +1,5 @@
 #include "engine/runtime_package_manifest.hpp"
-extern "C" {
-#include "tweetnacl.h"
-}
+#include <sodium.h>
 #include <algorithm>
 #include <array>
 #include <cassert>
@@ -62,13 +60,18 @@ int main() {
         return v;
     };
     auto sd = dec(seed), pd = dec(pub);
-    std::array<unsigned char, crypto_sign_SECRETKEYBYTES> sk{};
-    std::copy(sd.begin(), sd.end(), sk.begin());
-    std::copy(pd.begin(), pd.end(), sk.begin() + 32);
-    std::vector<unsigned char> sm(m.size() + crypto_sign_BYTES);
-    unsigned long long sml = 0;
-    assert(crypto_sign(sm.data(), &sml, reinterpret_cast<const unsigned char*>(m.data()), m.size(), sk.data()) == 0);
-    const std::string signature_hex = hex(sm.data(), crypto_sign_BYTES);
+    std::array<unsigned char, crypto_sign_SEEDBYTES> seed_bytes{};
+    std::copy(sd.begin(), sd.end(), seed_bytes.begin());
+    std::array<unsigned char, crypto_sign_PUBLICKEYBYTES> generated_public{};
+    std::array<unsigned char, crypto_sign_SECRETKEYBYTES> secret_key{};
+    assert(crypto_sign_seed_keypair(generated_public.data(), secret_key.data(), seed_bytes.data()) == 0);
+    assert(std::equal(generated_public.begin(), generated_public.end(), pd.begin(), pd.end()));
+    std::array<unsigned char, crypto_sign_BYTES> signature{};
+    unsigned long long signature_length = 0;
+    assert(crypto_sign_detached(signature.data(), &signature_length,
+        reinterpret_cast<const unsigned char*>(m.data()), static_cast<unsigned long long>(m.size()), secret_key.data()) == 0);
+    assert(signature_length == crypto_sign_BYTES);
+    const std::string signature_hex = hex(signature.data(), signature.size());
     { std::ofstream f(sig); f << signature_hex; }
 
     auto good = engine::verify_signed_runtime_package(mf.string(), (b / "pkg").string(), sig.string(), pub);
