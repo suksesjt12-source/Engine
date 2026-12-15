@@ -1,4 +1,6 @@
 #include "engine/runtime_package_manifest.hpp"
+#include "engine/execution_environment.hpp"
+#include "engine/wine_fex_package.hpp"
 #include <array>
 #include <cstdint>
 #include <filesystem>
@@ -55,11 +57,49 @@ engine::RuntimeManifestVerification engine::verify_runtime_package_manifest(cons
  auto src=field(&c,"source",id+".source");if(src.rfind("https://",0)!=0)err(id+" source must be HTTPS.");if(!hexn(field(&c,"revision",id+".revision"),40))err(id+" revision must be 40 hex characters.");
  field(&c,"version",id+".version");field(&c,"build_id",id+".build_id");field(&c,"license",id+".license");field(&c,"target_triple",id+".target_triple");
  auto aj=c.get("artifacts");auto aa=aj?aj->a():nullptr;if(!aa||aa->empty()){err(id+" artifacts must be a non-empty array.");continue;}
- for(const auto& a:*aa){auto rel=field(&a,"path","artifact.path"),hs=field(&a,"sha256","artifact.sha256");if(!hexn(hs,64)){err(id+" artifact SHA-256 must be 64 hex characters.");continue;}
+ for(const auto& a:*aa){auto role=field(&a,"role","artifact.role"),rel=field(&a,"path","artifact.path"),hs=field(&a,"sha256","artifact.sha256");if(!hexn(hs,64)){err(id+" artifact SHA-256 must be 64 hex characters.");continue;}
  std::filesystem::path rp(rel);if(rel.empty()||rp.is_absolute()){err("Artifact path must be relative.");continue;}bool traversal=false;for(auto& part:rp)if(part==".."||part==".")traversal=true;if(traversal){err("Artifact path traversal rejected: "+rel);continue;}
  auto full=std::filesystem::canonical(base/rp,ec);if(ec){ec.clear();err("Artifact missing: "+rel);continue;}auto bi=base.begin(),fi=full.begin();for(;bi!=base.end()&&fi!=full.end()&&*bi==*fi;++bi,++fi){}if(bi!=base.end()){err("Artifact escapes package root: "+rel);continue;}if(!std::filesystem::is_regular_file(full)){err("Artifact is not a regular file: "+rel);continue;}
- auto actual=digest(full);std::string expected=hs;for(char& x:expected)if(x>='A'&&x<='F')x=char(x-'A'+'a');if(actual.empty()||actual!=expected){err("SHA-256 mismatch: "+rel);continue;}r.artifacts.push_back({id,rel,expected});
+ auto actual=digest(full);std::string expected=hs;for(char& x:expected)if(x>='A'&&x<='F')x=char(x-'A'+'a');if(actual.empty()||actual!=expected){err("SHA-256 mismatch: "+rel);continue;}r.artifacts.push_back({id,role,rel,expected});
  }}
  for(auto& id:required)if(!seen.count(id))err("Required component missing: "+id);
  r.valid=r.errors.empty();return r;
+}
+
+engine::RuntimeManifestVerification engine::verify_runtime_package(const std::string& manifest_path,const std::string& package_root) {
+    auto result = verify_runtime_package_manifest(manifest_path, package_root);
+    if (!result.valid) return result;
+
+    const RuntimeArtifactRecord* wine = nullptr;
+    const RuntimeArtifactRecord* arm64ec = nullptr;
+    const RuntimeArtifactRecord* wow64 = nullptr;
+    for (const auto& artifact : result.artifacts) {
+        const RuntimeArtifactRecord** slot = nullptr;
+        if (artifact.role == "wine-host") slot = &wine;
+        else if (artifact.role == "fex-arm64ec") slot = &arm64ec;
+        else if (artifact.role == "fex-wow64") slot = &wow64;
+        else { result.errors.emplace_back("Unsupported runtime artifact role: " + artifact.role); continue; }
+        if (*slot) result.errors.emplace_back("Duplicate runtime artifact role: " + artifact.role);
+        else *slot = &artifact;
+    }
+    if (!wine) result.errors.emplace_back("Required artifact role wine-host is missing.");
+    if (!arm64ec) result.errors.emplace_back("Required artifact role fex-arm64ec is missing.");
+    if (!wow64) result.errors.emplace_back("Required artifact role fex-wow64 is missing.");
+    if (!result.errors.empty()) { result.valid = false; return result; }
+
+    const auto root = std::filesystem::canonical(package_root);
+    const auto wine_path = (root / wine->relative_path).string();
+    const auto arm64ec_path = (root / arm64ec->relative_path).string();
+    const auto wow64_path = (root / wow64->relative_path).string();
+    const auto wine_elf = inspect_elf_binary(wine_path);
+    if (!wine_elf.valid_elf || wine_elf.architecture != BinaryArchitecture::AArch64)
+        result.errors.emplace_back("wine-host must be a valid AArch64 ELF executable.");
+    const auto ec_pe = inspect_pe_binary(arm64ec_path);
+    if (!ec_pe.valid_pe || ec_pe.machine != PeMachine::Arm64Ec)
+        result.errors.emplace_back("fex-arm64ec must be a valid ARM64EC PE image (0xA641).");
+    const auto wow_pe = inspect_pe_binary(wow64_path);
+    if (!wow_pe.valid_pe || wow_pe.machine != PeMachine::Arm64)
+        result.errors.emplace_back("fex-wow64 must be a valid ARM64 PE image (0xAA64).");
+    result.valid = result.errors.empty();
+    return result;
 }
