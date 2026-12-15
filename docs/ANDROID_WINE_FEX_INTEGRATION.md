@@ -34,7 +34,7 @@ The machine checks in Engine are only a first filter. They do not prove that the
 
 ## Android host ABI is a separate gate
 
-AArch64 ELF does not tell us whether a binary is compatible with Android's Bionic libc or with a glibc-based Linux userspace. The current manifest's `android/arm64-v8a` target and ELF machine check do not establish libc compatibility.
+AArch64 ELF does not tell us whether a binary is compatible with Android's Bionic libc or with a glibc-based Linux userspace. The package manifest now requires `target.host_libc = "bionic"`; the verifier rejects a manifest declaring glibc. This is an explicit package contract, not proof that the ELF's interpreter or every DT_NEEDED dependency is Bionic-compatible. A later binary inspector must validate the actual interpreter and dependency closure.
 
 Before selecting a Wine package, the build must explicitly prove one of these strategies:
 
@@ -76,3 +76,10 @@ Implemented: portable runtime core, POSIX process adapter, static ELF/PE checks,
 Not implemented: selected Wine/FEX source pair, Android-compatible Wine host package, FEX modules, dynamic dependency/symbol checks, Wine configuration, package download/install, Android device process verification, Vulkan surface, DXVK, audio/input integration, or Windows game execution.
 
 A successful core build is not a successful Windows runtime. No game compatibility or performance claim should be made before device testing.
+
+
+## Current upstream reference candidate (not bundled)
+
+GameNative's Proton Wine 11.0-3 release (published 2026-12-13) provides an ARM64EC build, describes a single Android SDK 28 build with 16 KiB page-size support, and lists Android/Bionic fixes plus FEX integration. Its release notes mark the build as testing-only. This is useful evidence that an Android/Bionic Wine + ARM64EC/FEX integration exists in the ecosystem, but Engine does not vendor or depend on its binary: the release package is not yet validated against Engine's manifest, package layout, license/provenance requirements, runtime dependencies, or target-device execution. Treat it as a candidate for a later source and binary audit, not as a selected runtime dependency.
+
+Reference: [GameNative Proton Wine releases](https://github.com/GameNative/proton-wine/releases).
