@@ -2,7 +2,7 @@
 
 A standalone Android PC-game runtime engine. The project owns its runtime architecture and integrates established open-source components through explicit backend adapters.
 
-> Early development: the repository contains a portable runtime core, filesystem discovery and static ELF ABI preflight. It does not yet launch Windows games. Wine, FEX, DXVK and Vulkan are not yet bundled or operational.
+> Early development: the repository contains a portable runtime core, filesystem discovery, static ELF ABI preflight and a POSIX process adapter. It does not yet launch Windows games. Wine, FEX, DXVK and Vulkan are not yet bundled or operational.
 
 ## Project principles
 
@@ -18,14 +18,12 @@ A standalone Android PC-game runtime engine. The project owns its runtime archit
 Runtime Core
   ├── Configuration and lifecycle
   ├── Backend interfaces and capability model
-  ├── Windows execution preflight
-  │     ├── Linux userspace discovery
-  │     ├── Wine ELF inspection
-  │     └── CPU translator ELF/ABI inspection
+  ├── Execution preflight and ELF ABI checks
+  ├── POSIX process adapter (explicit argv/env/cwd)
   ├── Graphics backend interface
   │     ├── Vulkan device/surface path (planned)
   │     └── DXVK integration (planned)
-  └── Android platform adapters (planned)
+  └── Android platform lifecycle adapters (planned)
 ```
 
 Wine provides Windows API compatibility. FEX translates x86/x86-64 Linux userspace programs to AArch64; it is not a Windows loader and must be paired with a suitable Wine/Linux userspace arrangement. DXVK translates Direct3D 9/10/11 to Vulkan. These components are not interchangeable.
@@ -43,7 +41,7 @@ ctest --test-dir build --output-on-failure
 
 ## Android
 
-The portable core is cross-compiled with the Android NDK for `arm64-v8a`. Android-specific process, filesystem, graphics-surface and input integration will live in separate platform adapters. A successful core build does not imply that Windows games can already run on Android.
+The core and POSIX process adapter are cross-compiled with the Android NDK for `arm64-v8a`. Android-specific storage provisioning, graphics surfaces, input and application lifecycle integration remain separate work. A successful core build does not imply that Windows games can already run on Android.
 
 ## Current status
 
@@ -52,9 +50,11 @@ The portable core is cross-compiled with the Android NDK for `arm64-v8a`. Androi
 - [x] Windows launch request and execution-layer preflight validation
 - [x] Filesystem discovery and static ELF architecture checks
 - [x] ABI gate for x86/x86-64 Wine guest binary and AArch64 translator
+- [x] POSIX process adapter with explicit argv, environment and working directory
+- [x] Host process-adapter tests
 - [x] Host core and execution preflight tests
-- [ ] Android NDK build verification
-- [ ] Android platform process adapter
+- [x] Android NDK core compile
+- [ ] Android device process-lifecycle verification
 - [ ] Linux userspace and Wine integration
 - [ ] Compatible CPU translation integration
 - [ ] Vulkan device and surface integration
@@ -62,7 +62,7 @@ The portable core is cross-compiled with the Android NDK for `arm64-v8a`. Androi
 - [ ] Audio and input adapters
 - [ ] End-to-end Windows game validation
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/EXECUTION_PIPELINE.md](docs/EXECUTION_PIPELINE.md) for implementation boundaries and the integration sequence.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/EXECUTION_PIPELINE.md](docs/EXECUTION_PIPELINE.md) and [docs/PROCESS_ADAPTER.md](docs/PROCESS_ADAPTER.md) for implementation boundaries.
 
 ## Licensing
 
