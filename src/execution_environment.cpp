@@ -190,7 +190,7 @@ AndroidBionicElfInspection inspect_android_bionic_elf(const std::string& path) {
         result.error = "ELF PT_INTERP is truncated or not NUL-terminated.";
         return result;
     }
-    if (std::find(interpreter.begin(), interpreter.end() - 1, '\\0') != interpreter.end() - 1) {
+    if (std::find(interpreter.begin(), interpreter.end() - 1, '\0') != interpreter.end() - 1) {
         result.error = "ELF PT_INTERP contains embedded NUL data.";
         return result;
     }
