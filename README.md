@@ -58,7 +58,10 @@ The core and POSIX process adapter are cross-compiled with the Android NDK for `
 - [x] Android NDK core compile
 - [ ] Android device process-lifecycle verification
 - [ ] Linux userspace and Wine integration
-- [x] Explicit FEX Linux-frontend vs FEXCore/Wine integration preflight model (declarative only)\n- [ ] Verified Android Wine + FEXCore WoW64 package integration
+- [x] Explicit FEX Linux-frontend vs FEXCore/Wine integration preflight model (declarative only)
+- [x] Static Wine ARM64 + FEX ARM64EC/WoW64 package format verifier
+- [ ] Runtime ABI and device-level integration verification
+- [ ] Verified Android Wine + FEXCore WoW64 package integration
 - [ ] Vulkan device and surface integration
 - [ ] DXVK integration
 - [ ] Audio and input adapters
