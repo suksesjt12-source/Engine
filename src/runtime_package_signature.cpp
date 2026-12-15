@@ -66,5 +66,5 @@ engine::RuntimeManifestVerification engine::verify_signed_runtime_package(
         !std::equal(manifest.begin(), manifest.end(), verified_message.begin())) {
         add_error(result, "Ed25519 signature verification failed."); return result;
     }
-    return verify_runtime_package(manifest_path, package_root);
+    return verify_runtime_package_content(manifest, package_root);
 }
