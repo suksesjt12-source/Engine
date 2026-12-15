@@ -28,6 +28,7 @@
       "required": [
         "os",
         "abi",
+        "host_libc",
         "minimum_android_api"
       ],
       "properties": {
@@ -36,6 +37,10 @@
         },
         "abi": {
           "const": "arm64-v8a"
+        },
+        "host_libc": {
+          "const": "bionic",
+          "description": "Wine host and Unix-side runtime dependencies must use Android Bionic ABI."
         },
         "minimum_android_api": {
           "type": "integer",
