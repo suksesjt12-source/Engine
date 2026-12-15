@@ -29,7 +29,7 @@ See [ANDROID_WINE_FEX_INTEGRATION.md](ANDROID_WINE_FEX_INTEGRATION.md) for the i
 - The runtime package verifier checks the required Wine/FEX component roles, SHA-256 artifact hashes, path containment and declared ELF/PE machine types.
 - Detached Ed25519 verification authenticates the exact manifest bytes only when the caller supplies a trusted public key from an independent trust store. Production key provisioning/rotation/revocation is not implemented.
 
-These checks are static. They do not validate libc compatibility, dynamic dependencies, symbol versions, PE imports/exports, Wine build options, FEX configuration, registry dispatch, or runtime interoperability.
+The Wine host additionally receives a bounded ELF64 program-header/dynamic-table inspection: PT_INTERP must name a recognized Android linker64 path; DT_NEEDED names are extracted; obvious glibc-specific SONAMEs and path-valued dependencies are rejected. These checks are static and deliberately conservative. They do not resolve the full dependency closure against a device/API level, inspect symbol versions or relocations, validate PE imports/exports, Wine build options, FEX configuration, registry dispatch, or runtime interoperability.
 
 ## Android Wine + FEXCore package roles
 
@@ -39,7 +39,7 @@ The schema-v1 package model requires `target.host_libc = "bionic"` and expects:
 - `fex-arm64ec`: PE machine `0xA641`.
 - `fex-wow64`: ARM64 PE machine `0xAA64`.
 
-These roles are necessary but insufficient. The manifest's Bionic declaration is a policy gate, not proof of the binary's actual libc. AArch64 ELF does not identify Bionic versus glibc compatibility. The package verifier still needs ELF interpreter and dynamic dependency inspection before accepting an actual Android Wine package. The source revisions must also be a tested pair; independent commit IDs do not establish compatibility.
+These roles are necessary but insufficient. The manifest's Bionic declaration is a policy gate, not proof of the binary's actual libc. AArch64 ELF does not identify Bionic versus glibc compatibility. The package verifier now screens the Wine host's ELF interpreter and direct DT_NEEDED entries, but still needs full dependency closure and symbol/relocation validation before accepting an actual Android Wine package. The source revisions must also be a tested pair; independent commit IDs do not establish compatibility.
 
 ## Preflight
 
