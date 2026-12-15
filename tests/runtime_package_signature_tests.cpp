@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
+#include <cstring>
+#include <elf.h>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -14,10 +16,39 @@ static std::string hex(const unsigned char* p, size_t n) {
     for (size_t i = 0; i < n; ++i) { s += d[p[i] >> 4]; s += d[p[i] & 15]; }
     return s;
 }
-static void elf(const std::filesystem::path& p) {
-    std::array<unsigned char, 20> b{};
-    b[0] = 0x7f; b[1] = 'E'; b[2] = 'L'; b[3] = 'F'; b[4] = 2; b[5] = 1; b[18] = 183;
-    std::ofstream f(p, std::ios::binary); f.write(reinterpret_cast<char*>(b.data()), b.size());
+static void write_bionic_elf(const std::filesystem::path& p) {
+    const std::string interpreter = "/system/bin/linker64";
+    const std::string needed = "libc.so";
+    const std::uint64_t interp_offset = 0x100, dynamic_offset = 0x140, strings_offset = 0x200;
+    std::vector<unsigned char> bytes(static_cast<std::size_t>(strings_offset + needed.size() + 1), 0);
+    Elf64_Ehdr header{};
+    header.e_ident[EI_MAG0]=ELFMAG0; header.e_ident[EI_MAG1]=ELFMAG1;
+    header.e_ident[EI_MAG2]=ELFMAG2; header.e_ident[EI_MAG3]=ELFMAG3;
+    header.e_ident[EI_CLASS]=ELFCLASS64; header.e_ident[EI_DATA]=ELFDATA2LSB;
+    header.e_ident[EI_VERSION]=EV_CURRENT; header.e_type=ET_DYN;
+    header.e_machine=EM_AARCH64; header.e_version=EV_CURRENT;
+    header.e_ehsize=sizeof(Elf64_Ehdr); header.e_phoff=sizeof(Elf64_Ehdr);
+    header.e_phentsize=sizeof(Elf64_Phdr); header.e_phnum=3;
+    std::memcpy(bytes.data(),&header,sizeof(header));
+    std::array<Elf64_Phdr,3> ph{};
+    ph[0].p_type=PT_INTERP; ph[0].p_flags=PF_R; ph[0].p_offset=interp_offset;
+    ph[0].p_filesz=interpreter.size()+1; ph[0].p_memsz=ph[0].p_filesz;
+    ph[1].p_type=PT_DYNAMIC; ph[1].p_flags=PF_R; ph[1].p_offset=dynamic_offset;
+    ph[1].p_filesz=4*sizeof(Elf64_Dyn); ph[1].p_memsz=ph[1].p_filesz;
+    ph[2].p_type=PT_LOAD; ph[2].p_flags=PF_R; ph[2].p_offset=strings_offset;
+    ph[2].p_vaddr=strings_offset; ph[2].p_filesz=needed.size()+1;
+    ph[2].p_memsz=ph[2].p_filesz; ph[2].p_align=0x1000;
+    std::memcpy(bytes.data()+header.e_phoff,ph.data(),sizeof(ph));
+    std::array<Elf64_Dyn,4> dyn{};
+    dyn[0].d_tag=DT_STRTAB; dyn[0].d_un.d_ptr=strings_offset;
+    dyn[1].d_tag=DT_STRSZ; dyn[1].d_un.d_val=needed.size()+1;
+    dyn[2].d_tag=DT_NEEDED; dyn[2].d_un.d_val=0;
+    dyn[3].d_tag=DT_NULL;
+    std::memcpy(bytes.data()+dynamic_offset,dyn.data(),sizeof(dyn));
+    std::memcpy(bytes.data()+interp_offset,interpreter.c_str(),interpreter.size()+1);
+    std::memcpy(bytes.data()+strings_offset,needed.c_str(),needed.size()+1);
+    std::ofstream f(p,std::ios::binary);
+    f.write(reinterpret_cast<const char*>(bytes.data()),static_cast<std::streamsize>(bytes.size()));
 }
 static void pe(const std::filesystem::path& p, unsigned short m) {
     std::array<unsigned char, 70> b{};
@@ -33,11 +64,11 @@ int main() {
     fs::remove_all(b, ec);
     fs::create_directories(b / "pkg" / "bin");
     fs::create_directories(b / "pkg" / "lib");
-    elf(b / "pkg" / "bin" / "wine");
+    write_bionic_elf(b / "pkg" / "bin" / "wine");
     pe(b / "pkg" / "lib" / "ec.dll", 0xA641);
     pe(b / "pkg" / "lib" / "wow.dll", 0xAA64);
 
-    const char* h1 = "db825324fe88e8c66b386d4bd42030a16d51e4b90959cffa84fde3fde39732c9";
+    const char* h1 = "1dc2a2c06804c69f68047ae9ddc4dd87720e96bea381de7ec9c97030e2e7f216";
     const char* h2 = "f60d2019e7a10b0b7cc7c8b143d7bc778860254bef6532c546fcb37cc0a9be49";
     const char* h3 = "409b5b7390bfe5babe4fdca176344d137fb483c49f55e3a2c2adfd0ba271774c";
     std::string m = std::string(R"({"schema_version":1,"package_id":"signed","target":{"os":"android","abi":"arm64-v8a","host_libc":"bionic","minimum_android_api":26},"integration":{"cpu_translation":"fexcore","wine_mode":"wow64-arm64ec"},"components":[)") +
