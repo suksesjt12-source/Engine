@@ -90,3 +90,8 @@ After signature verification, the function runs the complete package verifier: m
 The verifier uses the TweetNaCl 20140427 C reference implementation, vendored under `third_party/tweetnacl`. It is portable to the host and Android NDK. The upstream reference implementation has not been independently audited as part of this project; deployments requiring stronger assurance should replace it with a maintained, independently audited cryptographic library. The OS-backed `/dev/urandom` adapter exists only to satisfy TweetNaCl's key-generation symbol; Engine uses the library for verification and does not generate signing keys.
 
 This feature does not provision a production trust store, rotate/revoke keys, fetch signed packages, or authorize execution. The caller must pin/provision the public key securely and must not accept a public key shipped alongside the package.
+
+
+## Signed-manifest snapshot handling
+
+Signature verification now passes the exact in-memory manifest bytes that were authenticated into the manifest and ABI verifier. The verifier no longer reopens the manifest path after signature validation, eliminating the manifest-path time-of-check/time-of-use substitution window. The path-based APIs read the manifest once and delegate to the same content-based verification path. Artifact files are still opened separately during hashing and later ELF/PE inspection; deployments should stage packages in a directory not writable by untrusted processes while verification and execution are performed.
