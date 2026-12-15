@@ -98,17 +98,28 @@ ExecutionLayerStatus discover_execution_layers(
 AbiValidation validate_execution_abi(
     GuestArchitecture game_architecture,
     BinaryArchitecture wine_architecture,
-    BinaryArchitecture translator_architecture) {
+    BinaryArchitecture translator_architecture,
+    CpuTranslationIntegration integration) {
     AbiValidation result;
-    const auto expected_wine = game_architecture == GuestArchitecture::X86
-        ? BinaryArchitecture::X86 : BinaryArchitecture::X86_64;
+
+    if (integration == CpuTranslationIntegration::Unspecified) {
+        result.error = "CPU translation integration model is not specified.";
+        return result;
+    }
+
+    const auto expected_wine = integration == CpuTranslationIntegration::FexCoreWineWow64
+        ? BinaryArchitecture::AArch64
+        : (game_architecture == GuestArchitecture::X86
+            ? BinaryArchitecture::X86 : BinaryArchitecture::X86_64);
 
     if (wine_architecture != expected_wine) {
-        result.error = "Wine guest binary architecture does not match the selected game architecture.";
+        result.error = integration == CpuTranslationIntegration::FexCoreWineWow64
+            ? "Wine must be an AArch64 host binary for embedded FEXCore WoW64."
+            : "Wine guest binary architecture does not match the selected game architecture.";
         return result;
     }
     if (translator_architecture != BinaryArchitecture::AArch64) {
-        result.error = "CPU translator must be an AArch64 ELF binary for this Android ARM64 target.";
+        result.error = "CPU translation component must be AArch64 for this ARM64 target.";
         return result;
     }
 
