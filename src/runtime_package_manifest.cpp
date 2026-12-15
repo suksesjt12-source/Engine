@@ -41,10 +41,10 @@ std::string digest(const std::filesystem::path& p){std::ifstream f(p,std::ios::b
 const std::string* gs(const J* j){return j?j->s():nullptr;}
 bool hexn(std::string s,size_t n){if(s.size()!=n)return false;for(char c:s)if(!((c>='0'&&c<='9')||(c>='a'&&c<='f')||(c>='A'&&c<='F')))return false;return true;}
 }}
-engine::RuntimeManifestVerification engine::verify_runtime_package_manifest(const std::string& mf,const std::string& root){
+engine::RuntimeManifestVerification engine::verify_runtime_package_manifest_content(const std::string& content,const std::string& root){
  RuntimeManifestVerification r;auto err=[&](std::string s){r.errors.push_back(std::move(s));};
- std::ifstream f(mf,std::ios::binary);if(!f){err("Cannot open manifest.");return r;}std::string raw((std::istreambuf_iterator<char>(f)),{});if(raw.size()>4*1024*1024){err("Manifest exceeds 4 MiB.");return r;}
- Parser p{std::move(raw)};J j;if(!p.parse(j)){err("Invalid JSON: "+p.err);return r;}
+ if(content.size()>4*1024*1024){err("Manifest exceeds 4 MiB.");return r;}
+ Parser p{content};J j;if(!p.parse(j)){err("Invalid JSON: "+p.err);return r;}
  auto field=[&](const J* o,const char* k,const std::string& label){auto s=gs(o?o->get(k):nullptr);if(!s||s->empty()){err(label+" missing or not a string.");return std::string{};}return *s;};
  auto n=j.get("schema_version");if(!n||!n->n()||*n->n()!=1)err("schema_version must be 1.");
  r.package_id=field(&j,"package_id","package_id");
@@ -66,8 +66,15 @@ engine::RuntimeManifestVerification engine::verify_runtime_package_manifest(cons
  r.valid=r.errors.empty();return r;
 }
 
-engine::RuntimeManifestVerification engine::verify_runtime_package(const std::string& manifest_path,const std::string& package_root) {
-    auto result = verify_runtime_package_manifest(manifest_path, package_root);
+engine::RuntimeManifestVerification engine::verify_runtime_package_manifest(const std::string& manifest_path,const std::string& package_root) {
+    std::ifstream f(manifest_path,std::ios::binary);
+    if(!f){ RuntimeManifestVerification r; r.errors.emplace_back("Cannot open manifest."); return r; }
+    std::string raw((std::istreambuf_iterator<char>(f)),{});
+    return verify_runtime_package_manifest_content(raw,package_root);
+}
+
+engine::RuntimeManifestVerification engine::verify_runtime_package_content(const std::string& manifest_content,const std::string& package_root) {
+    auto result = verify_runtime_package_manifest_content(manifest_content, package_root);
     if (!result.valid) return result;
 
     const RuntimeArtifactRecord* wine = nullptr;
@@ -102,4 +109,11 @@ engine::RuntimeManifestVerification engine::verify_runtime_package(const std::st
         result.errors.emplace_back("fex-wow64 must be a valid ARM64 PE image (0xAA64).");
     result.valid = result.errors.empty();
     return result;
+}
+
+engine::RuntimeManifestVerification engine::verify_runtime_package(const std::string& manifest_path,const std::string& package_root) {
+    std::ifstream f(manifest_path,std::ios::binary);
+    if(!f){ RuntimeManifestVerification r; r.errors.emplace_back("Cannot open manifest."); return r; }
+    std::string raw((std::istreambuf_iterator<char>(f)),{});
+    return verify_runtime_package_content(raw,package_root);
 }
