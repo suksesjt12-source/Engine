@@ -26,7 +26,7 @@ Runtime Core
   └── Android platform lifecycle adapters (planned)
 ```
 
-Wine provides Windows API compatibility. FEX translates x86/x86-64 Linux userspace programs to AArch64; it is not a Windows loader and must be paired with a suitable Wine/Linux userspace arrangement. DXVK translates Direct3D 9/10/11 to Vulkan. These components are not interchangeable.
+Wine provides Windows API compatibility. FEX has two distinct models: its standalone Linux frontend (not an Android target) and FEXCore as a library integrated into compatible Wine WoW64/ARM64EC. Android work must investigate the latter; a standalone FEX process is not assumed. DXVK translates supported Direct3D workloads to Vulkan. These components are not interchangeable.
 
 ## Build the core
 
@@ -56,7 +56,7 @@ The core and POSIX process adapter are cross-compiled with the Android NDK for `
 - [x] Android NDK core compile
 - [ ] Android device process-lifecycle verification
 - [ ] Linux userspace and Wine integration
-- [ ] Compatible CPU translation integration
+- [x] Explicit FEX Linux-frontend vs FEXCore/Wine integration preflight model (declarative only)\n- [ ] Verified Android Wine + FEXCore WoW64 package integration
 - [ ] Vulkan device and surface integration
 - [ ] DXVK integration
 - [ ] Audio and input adapters
