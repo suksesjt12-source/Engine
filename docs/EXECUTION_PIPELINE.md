@@ -51,3 +51,10 @@ The Android package model is native AArch64 Wine plus two Windows PE emulator mo
 The Engine now provides `inspect_pe_binary` and `verify_wine_fex_package` to check these file-format and machine-type requirements. The verifier does not execute files, inspect DLL exports/imports, validate hashes/signatures, prove Wine registry configuration, validate Android dynamic dependencies, or establish that the selected Wine/FEX revisions interoperate. Build IDs are identifiers supplied by the package source, not cryptographic attestations.
 
 This contract is based on the FEX ARM64EC build notes, which describe separate ARM64EC and AArch64 WoW64 modules and their use by Wine. See [FEX ARM64EC development notes](https://wiki.fex-emu.com/index.php/Development%3AARM64EC).
+
+
+## Runtime package manifest (schema v1)
+
+The repository now defines `schemas/runtime-package.schema.json` as the machine-readable provenance contract and `runtime-package.manifest.example.json` as an intentionally unconfigured template. A release manifest must identify the Android ABI and minimum API, declare the FEXCore + Wine WoW64/ARM64EC integration mode, and contain exactly one component entry for Wine, FEX ARM64EC and FEX WoW64. Each component records its HTTPS source, immutable 40-character Git commit, version, build ID, license, target triple, and artifact-relative paths with SHA-256 digests.
+
+The example is deliberately not a usable package manifest: all revision, build-ID and digest placeholders must be replaced with values from the actual built artifacts, and the template note removed. The schema validates metadata shape only. It does not currently parse manifests in the runtime, hash files, verify licenses, establish trusted provenance, inspect PE exports/imports, or prove that Wine and FEX interoperate. Those checks must be implemented before accepting or executing a downloaded package. Never treat a schema-valid manifest as a security signature or runtime compatibility certificate.
