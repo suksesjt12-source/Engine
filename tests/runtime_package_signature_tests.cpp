@@ -1,5 +1,6 @@
 #include "engine/runtime_package_manifest.hpp"
 #include "tweetnacl.h"
+#include <algorithm>
 #include <array>
 #include <cassert>
 #include <filesystem>
