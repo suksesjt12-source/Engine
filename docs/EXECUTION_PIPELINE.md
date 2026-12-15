@@ -2,28 +2,39 @@
 
 This document defines the discovery and preflight boundary for a future Windows execution backend.
 
+## CPU translation integration models
+
+FEX has two materially different integration paths:
+
+1. **FEX Linux frontend**: the standalone FEX process translates x86/x86-64 Linux userspace programs on an AArch64 Linux host. It requires an x86-64 root filesystem. This is not the Android execution path.
+2. **FEXCore inside Wine WoW64/ARM64EC**: FEXCore is used as a library/backend inside a suitably patched and configured Wine build. Wine remains the Windows API compatibility layer. This is the Android direction to investigate, not a standalone FEX process.
+
+The upstream FEX FAQ says the standalone FEX Linux environment is not supported on Android. It distinguishes FEXCore, which can be built for Android AArch64, from a usable Android runtime: FEXCore alone is only a library and requires an integrating host. See [FEX FAQ](https://wiki.fex-emu.com/index.php/FAQ), [FEX WoW64 release notes](https://fex-emu.com/FEX-2310/) and [FEX ARM64EC notes](https://wiki.fex-emu.com/index.php/Development%3AARM64EC).
+
 ## Required layers
 
-1. **Linux userspace**: a compatible ARM64 userspace and filesystem layout.
+1. **Platform execution environment**: a compatible Android/Linux userspace and filesystem arrangement for the selected Wine build.
 2. **Wine**: Windows API compatibility and PE executable loading.
-3. **CPU translation**: a translator compatible with the Linux userspace ABI and target device. FEX translates Linux x86/x86-64 userspace programs to AArch64; it does not replace Wine.
+3. **CPU translation**: explicitly select either the Linux FEX frontend or FEXCore integrated into Wine WoW64/ARM64EC. These paths are not interchangeable and must not be chained as standalone processes.
 4. **Graphics**: a separate graphics backend and Vulkan device/surface path. DXVK may be used for supported Direct3D workloads after Vulkan is operational.
 
 ## Implemented discovery and ABI checks
 
-- `ExecutionEnvironmentPaths` accepts the rootfs directory, Wine binary path and CPU-translator binary path.
-- `discover_execution_layers` checks the rootfs directory, file presence and ELF metadata for the two binaries.
-- `inspect_elf_binary` validates ELF magic, little-endian encoding, class and machine for x86, x86-64 and AArch64.
-- `validate_execution_abi` requires the Wine guest binary to match the selected game architecture and the translator executable to be AArch64.
+- ExecutionEnvironmentPaths accepts the rootfs directory, Wine binary path and CPU-translator binary path.
+- discover_execution_layers checks the rootfs directory, file presence and ELF metadata for the two binaries.
+- inspect_elf_binary validates ELF magic, little-endian encoding, class and machine for x86, x86-64 and AArch64.
+- validate_execution_abi requires the Wine guest binary to match the selected game architecture and the translator executable to be AArch64.
 - These are static header checks only. They do not inspect dynamic dependencies, symbol versions, libc compatibility, FEX configuration, Wine build features, rootfs completeness or runtime interoperability.
-- Wine version is deliberately not inferred from an ELF header.
+- Wine version and FEXCore/WoW64 support must come from trusted package metadata or an explicit integration manifest; they are not inferred from an ELF header.
 
 ## Preflight
 
-- `WindowsLaunchRequest` carries the executable path, working directory, arguments and guest architecture.
-- `ExecutionLayerStatus` describes discovered layer presence and identifiers.
-- `validate_windows_launch` rejects incomplete requests and missing layers before a future launch adapter is invoked.
+- WindowsLaunchRequest carries the executable path, working directory, arguments and guest architecture.
+- ExecutionLayerStatus now requires an explicit CpuTranslationIntegration.
+- FEX Linux frontend mode requires a Linux userspace identity.
+- FEXCore/Wine WoW64 mode requires an explicit declaration that the Wine package contains the compatible integration. It does not require a standalone FEX Linux rootfs.
+- These are declarative gates, not proof that supplied components interoperate. A future package verifier must validate the integration manifest and runtime ABI.
 
 ## Not implemented yet
 
-This code does not mount or provision a root filesystem, invoke Wine/FEX, start a Windows process, create a Vulkan surface, or execute a Windows game. The next integration step is a platform-specific process adapter with explicit environment and lifecycle handling, followed by Android device testing. ABI header validation is necessary but not sufficient for a working Wine/FEX stack.
+This code does not provision a root filesystem, verify a Wine FEXCore build manifest, invoke Wine/FEX, start a Windows process, create a Vulkan surface, or execute a Windows game. Next work is to define and verify a concrete Wine package contract for Android, then implement its process/environment adapter and test it on a device. No FEX frontend or Wine integration is currently bundled or operational.
