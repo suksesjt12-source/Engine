@@ -13,8 +13,9 @@ namespace {
 static void write_bionic_elf(const std::filesystem::path& p,
                              const std::string& interpreter = "/system/bin/linker64") {
     const std::string needed = "libc.so";
+    const std::string soname = "libwine.so";
     const std::uint64_t interp_offset = 0x100, dynamic_offset = 0x140, strings_offset = 0x200;
-    std::vector<unsigned char> bytes(static_cast<std::size_t>(strings_offset + needed.size() + 1), 0);
+    std::vector<unsigned char> bytes(static_cast<std::size_t>(strings_offset + needed.size() + soname.size() + 2), 0);
     Elf64_Ehdr header{};
     header.e_ident[EI_MAG0]=ELFMAG0; header.e_ident[EI_MAG1]=ELFMAG1;
     header.e_ident[EI_MAG2]=ELFMAG2; header.e_ident[EI_MAG3]=ELFMAG3;
@@ -30,17 +31,19 @@ static void write_bionic_elf(const std::filesystem::path& p,
     ph[1].p_type=PT_DYNAMIC; ph[1].p_flags=PF_R; ph[1].p_offset=dynamic_offset;
     ph[1].p_filesz=4*sizeof(Elf64_Dyn); ph[1].p_memsz=ph[1].p_filesz;
     ph[2].p_type=PT_LOAD; ph[2].p_flags=PF_R; ph[2].p_offset=strings_offset;
-    ph[2].p_vaddr=strings_offset; ph[2].p_filesz=needed.size()+1;
+    ph[2].p_vaddr=strings_offset; ph[2].p_filesz=needed.size()+soname.size()+2;
     ph[2].p_memsz=ph[2].p_filesz; ph[2].p_align=0x1000;
     std::memcpy(bytes.data()+header.e_phoff,ph.data(),sizeof(ph));
-    std::array<Elf64_Dyn,4> dyn{};
+    std::array<Elf64_Dyn,5> dyn{};
     dyn[0].d_tag=DT_STRTAB; dyn[0].d_un.d_ptr=strings_offset;
-    dyn[1].d_tag=DT_STRSZ; dyn[1].d_un.d_val=needed.size()+1;
+    dyn[1].d_tag=DT_STRSZ; dyn[1].d_un.d_val=needed.size()+soname.size()+2;
     dyn[2].d_tag=DT_NEEDED; dyn[2].d_un.d_val=0;
-    dyn[3].d_tag=DT_NULL;
+    dyn[3].d_tag=DT_SONAME; dyn[3].d_un.d_val=needed.size()+1;
+    dyn[4].d_tag=DT_NULL;
     std::memcpy(bytes.data()+dynamic_offset,dyn.data(),sizeof(dyn));
     std::memcpy(bytes.data()+interp_offset,interpreter.c_str(),interpreter.size()+1);
     std::memcpy(bytes.data()+strings_offset,needed.c_str(),needed.size()+1);
+    std::memcpy(bytes.data()+strings_offset+needed.size()+1,soname.c_str(),soname.size()+1);
     std::ofstream f(p,std::ios::binary);
     f.write(reinterpret_cast<const char*>(bytes.data()),static_cast<std::streamsize>(bytes.size()));
 }
@@ -61,6 +64,7 @@ int main(){
  write_bionic_elf(base/"pkg"/"bin"/"wine");write_bionic_elf(base/"pkg"/"lib"/"libwine.so");write_pe(base/"pkg"/"lib"/"arm64ec.dll",0xA641);write_pe(base/"pkg"/"lib"/"wow64.dll",0xAA64);
  auto mf=base/"manifest.json";{std::ofstream f(mf);f<<manifest("f60d2019e7a10b0b7cc7c8b143d7bc778860254bef6532c546fcb37cc0a9be49");}
  auto ok=engine::verify_runtime_package(mf.string(),(base/"pkg").string());assert(ok.valid&&ok.artifacts.size()==4);
+ auto elf=engine::inspect_android_bionic_elf((base/"pkg"/"bin"/"wine").string());assert(elf.valid_elf&&elf.soname=="libwine.so");
  write_bionic_elf(base/"pkg"/"bin"/"wine","/lib/ld-linux-aarch64.so.1");
  {std::ofstream f(mf);f<<manifest("f60d2019e7a10b0b7cc7c8b143d7bc778860254bef6532c546fcb37cc0a9be49");}
  auto glibc_host=engine::verify_runtime_package(mf.string(),(base/"pkg").string());assert(!glibc_host.valid);
