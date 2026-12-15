@@ -22,8 +22,3 @@ Before bundling any component, record the exact upstream repository, pinned revi
 - CI builds the same pinned release from its source archive for host and Android ARM64, then runs host package-signature tests and an Android ARM64 Ed25519 link/architecture smoke check.
 - Android cross-compilation follows the upstream Android build scripts using Android NDK 27.2.12479018 and API 26.
 
-### Test-only compatibility fixture
-
-- TweetNaCl 20140427 — public-domain reference implementation; see `third_party/tweetnacl/LICENSE` and https://tweetnacl.cr.yp.to/.
-- TweetNaCl is no longer linked into the production runtime library. Its signing implementation is compiled only into the host signature test to generate a deterministic RFC 8032 fixture.
-- The vendored reference code has not been independently audited in this project and must not be treated as a production cryptographic dependency.
