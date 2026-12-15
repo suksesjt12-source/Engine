@@ -99,8 +99,14 @@ engine::RuntimeManifestVerification engine::verify_runtime_package_content(const
     const auto arm64ec_path = (root / arm64ec->relative_path).string();
     const auto wow64_path = (root / wow64->relative_path).string();
     const auto wine_elf = inspect_elf_binary(wine_path);
-    if (!wine_elf.valid_elf || wine_elf.architecture != BinaryArchitecture::AArch64)
+    if (!wine_elf.valid_elf || wine_elf.architecture != BinaryArchitecture::AArch64) {
         result.errors.emplace_back("wine-host must be a valid AArch64 ELF executable.");
+    } else {
+        const auto bionic = inspect_android_bionic_elf(wine_path);
+        if (!bionic.valid_elf || !bionic.passes_android_bionic_screen) {
+            result.errors.emplace_back("wine-host failed Android Bionic ELF preflight: " + bionic.error);
+        }
+    }
     const auto ec_pe = inspect_pe_binary(arm64ec_path);
     if (!ec_pe.valid_pe || ec_pe.machine != PeMachine::Arm64Ec)
         result.errors.emplace_back("fex-arm64ec must be a valid ARM64EC PE image (0xA641).");
