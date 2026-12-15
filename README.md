@@ -2,7 +2,7 @@
 
 A standalone Android PC-game runtime engine. The project owns its runtime architecture and integrates established open-source components through explicit backend adapters.
 
-> Early development: the repository contains a portable runtime core, filesystem discovery, ELF architecture checks, Android Bionic interpreter/DT_NEEDED screening and a POSIX process adapter. It does not yet launch Windows games. Wine, FEX, DXVK and Vulkan are not yet bundled or operational. The package verifier checks file formats, machine types and a preliminary Android Bionic ELF screen; it does not resolve the full dependency closure or certify that a package can run.
+> Early development: the repository contains a portable runtime core, filesystem discovery, ELF architecture checks, Android Bionic interpreter/DT_NEEDED screening and a POSIX process adapter. It now includes a guarded Wine process-launch coordinator, but no Wine/FEX runtime is bundled and no Windows game has been validated. FEXCore integration, Vulkan and DXVK remain future integration work. The package verifier checks file formats, machine types and a preliminary Android Bionic ELF screen; it does not resolve the full dependency closure or certify that a package can run.
 
 ## Project principles
 
@@ -53,12 +53,14 @@ The core and POSIX process adapter are cross-compiled with the Android NDK for `
 - [x] ABI gate for both Linux FEX frontend and embedded FEXCore/WoW64 Wine
 
 - [x] POSIX process adapter with explicit argv, environment and working directory
+- [x] Windows game launch coordinator: preflight, path checks and explicit Wine argv construction (not proof of runtime compatibility)
 - [x] Host process-adapter tests
 - [x] Host core and execution preflight tests
 - [x] Static PE machine-type verification tests
 - [x] Android NDK core compile
 - [ ] Android device process-lifecycle verification
 - [ ] Linux userspace and Wine integration
+- [ ] Real Wine process startup and Windows game validation on Android
 - [x] Explicit FEX Linux-frontend vs FEXCore/Wine integration preflight model (declarative only)
 - [x] Static Wine ARM64 + FEX ARM64EC/WoW64 package format verifier
 - [x] Runtime package provenance/integrity JSON Schema and unconfigured manifest template
