@@ -77,3 +77,10 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/EXECUTION_PIPELINE.md](d
 ## Licensing
 
 The Engine core is intended to use the MIT License. Third-party components retain their own licenses and notices; they will not be relicensed as part of this repository.
+
+
+## Signed runtime package verification
+
+The runtime package verifier now supports a detached Ed25519 signature over the exact manifest bytes. The signature is supplied as a 128-character hexadecimal sidecar file; the trusted 32-byte public key is supplied by the caller in hexadecimal and must come from an independent trust store, never from the downloaded package. `verify_signed_runtime_package` verifies the signature before invoking the full manifest, artifact-hash and ELF/PE role checks. Host tests cover a valid signature, an untrusted key and manifest tampering.
+
+The implementation vendors TweetNaCl (20140427) for portable Ed25519 verification across host and Android ARM64. TweetNaCl is a compact reference implementation and has not had an independent security audit in this repository. SHA-256 and Ed25519 verification do not establish that Wine and FEX interoperate or that a package is safe to execute. No trusted production public key or signed Wine/FEX release package is provisioned yet.
