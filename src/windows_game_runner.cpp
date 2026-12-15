@@ -74,3 +74,42 @@ WindowsGameLaunchResult WindowsGameRunner::launch(
 }
 
 } // namespace engine
+
+namespace engine {
+WindowsGameSession::WindowsGameSession(IProcessAdapter& adapter) : process_adapter_(adapter) {}
+WindowsGameLaunchResult WindowsGameSession::launch(
+    const WindowsLaunchRequest& request, const ExecutionLayerStatus& layers,
+    const std::string& wine_host_path, const std::vector<std::string>& environment) {
+    WindowsGameLaunchResult result;
+    if (state_ == WindowsGameSessionState::Running) {
+        result.validation.errors.emplace_back("This session already owns a running game process.");
+        return result;
+    }
+    WindowsGameRunner runner(process_adapter_);
+    result = runner.launch(request, layers, wine_host_path, environment);
+    if (!result.accepted) {
+        state_ = WindowsGameSessionState::Failed;
+        process_id_ = -1;
+        last_status_ = {};
+        return result;
+    }
+    process_id_ = result.process.process_id;
+    last_status_ = {true, true, -1, 0};
+    state_ = WindowsGameSessionState::Running;
+    return result;
+}
+ProcessStatus WindowsGameSession::refresh() {
+    if (state_ != WindowsGameSessionState::Running || process_id_ <= 0) return last_status_;
+    const auto status = process_adapter_.poll(process_id_);
+    if (!status.known) return status;
+    last_status_ = status;
+    if (!status.running) { state_ = WindowsGameSessionState::Exited; process_id_ = -1; }
+    return status;
+}
+bool WindowsGameSession::terminate(int signal_number) {
+    return state_ == WindowsGameSessionState::Running && process_id_ > 0 &&
+           process_adapter_.terminate(process_id_, signal_number);
+}
+WindowsGameSessionState WindowsGameSession::state() const noexcept { return state_; }
+std::int64_t WindowsGameSession::process_id() const noexcept { return process_id_; }
+} // namespace engine
