@@ -23,7 +23,7 @@ The upstream FEX FAQ says the standalone FEX Linux environment is not supported 
 - ExecutionEnvironmentPaths accepts the rootfs directory, Wine binary path and CPU-translator binary path.
 - discover_execution_layers checks the rootfs directory, file presence and ELF metadata for the two binaries.
 - inspect_elf_binary validates ELF magic, little-endian encoding, class and machine for x86, x86-64 and AArch64.
-- validate_execution_abi requires the Wine guest binary to match the selected game architecture and the translator executable to be AArch64.
+- validate_execution_abi checks different Wine ABIs by integration mode: the Linux FEX frontend expects an x86/x86-64 Wine guest binary matching the game; embedded FEXCore/WoW64 expects an AArch64 Wine host binary. The translation component must be AArch64 in both cases.
 - These are static header checks only. They do not inspect dynamic dependencies, symbol versions, libc compatibility, FEX configuration, Wine build features, rootfs completeness or runtime interoperability.
 - Wine version and FEXCore/WoW64 support must come from trusted package metadata or an explicit integration manifest; they are not inferred from an ELF header.
 
