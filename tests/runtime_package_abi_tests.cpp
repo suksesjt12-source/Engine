@@ -60,7 +60,7 @@ int main(){
  fs::create_directories(base/"pkg"/"bin",ec);fs::create_directories(base/"pkg"/"lib",ec);assert(!ec);
  write_bionic_elf(base/"pkg"/"bin"/"wine");write_bionic_elf(base/"pkg"/"lib"/"libwine.so");write_pe(base/"pkg"/"lib"/"arm64ec.dll",0xA641);write_pe(base/"pkg"/"lib"/"wow64.dll",0xAA64);
  auto mf=base/"manifest.json";{std::ofstream f(mf);f<<manifest("f60d2019e7a10b0b7cc7c8b143d7bc778860254bef6532c546fcb37cc0a9be49");}
- auto ok=engine::verify_runtime_package(mf.string(),(base/"pkg").string());assert(ok.valid&&ok.artifacts.size()==3);
+ auto ok=engine::verify_runtime_package(mf.string(),(base/"pkg").string());assert(ok.valid&&ok.artifacts.size()==4);
  write_bionic_elf(base/"pkg"/"bin"/"wine","/lib/ld-linux-aarch64.so.1");
  {std::ofstream f(mf);f<<manifest("f60d2019e7a10b0b7cc7c8b143d7bc778860254bef6532c546fcb37cc0a9be49");}
  auto glibc_host=engine::verify_runtime_package(mf.string(),(base/"pkg").string());assert(!glibc_host.valid);
