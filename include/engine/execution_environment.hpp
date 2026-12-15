@@ -34,6 +34,7 @@ struct AndroidBionicElfInspection {
     bool valid_elf{false};
     bool passes_android_bionic_screen{false};
     std::string interpreter_path;
+    std::string soname;
     std::vector<std::string> needed_libraries;
     std::string error;
 };
