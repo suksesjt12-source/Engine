@@ -40,6 +40,7 @@ endif()
 if(ENGINE_BUILD_CLI AND NOT ANDROID)
     add_executable(engine-runtime src/main.cpp)
     target_link_libraries(engine-runtime PRIVATE engine_core)
+    target_compile_definitions(engine-runtime PRIVATE ENGINE_RUNTIME_VERSION="${PROJECT_VERSION}")
 endif()
 
 if(ENGINE_BUILD_TESTS)
