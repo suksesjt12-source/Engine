@@ -19,7 +19,7 @@ namespace engine {
 namespace {
 
 bool contains_nul(const std::string& value) {
-    return value.find('\\0') != std::string::npos;
+    return value.find('\0') != std::string::npos;
 }
 
 bool is_absolute_path(const std::string& value) {
