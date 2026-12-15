@@ -78,7 +78,7 @@ The verifier rejects missing, duplicate or unknown runtime roles and wrong binar
 
 ## Publisher authenticity
 
-Publisher signature verification is still not enabled. A SHA-256 digest in a manifest detects accidental or malicious artifact changes only when the manifest itself is trusted; it does not authenticate the manifest author. The next security gate needs a vetted Ed25519 implementation available on both Android and host builds, a separately provisioned trusted public key, a canonical signed payload format, and negative tests for modified payloads, unknown keys and invalid signatures. Until then, do not treat downloaded manifests as trusted or execute packages from untrusted sources.
+Detached Ed25519 signature verification is implemented as described below. The verifier requires a trusted public key provisioned independently by the caller and verifies the exact manifest bytes before parsing them. SHA-256 continues to provide artifact integrity relative to that authenticated manifest. Production key provisioning, rotation and revocation are not implemented; the vendored TweetNaCl reference implementation is also not independently audited in this project. Do not treat a package as trusted unless the caller supplies a securely managed publisher key.
 
 
 ## Detached Ed25519 package signatures
