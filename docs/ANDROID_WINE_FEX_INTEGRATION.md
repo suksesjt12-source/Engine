@@ -25,6 +25,7 @@ The existing schema-v1 package contract checks these three roles:
 | Role | Expected format | Expected machine |
 |---|---|---|
 | `wine-host` | ELF, 64-bit, little-endian | AArch64 |
+| `wine-library` | ELF shared library, 64-bit, little-endian | AArch64 |
 | `fex-arm64ec` | PE | ARM64EC (`0xA641`) |
 | `fex-wow64` | PE | ARM64 (`0xAA64`) |
 
@@ -51,7 +52,7 @@ A candidate package is acceptable only when all of the following are recorded an
 2. Exact FEX source commit and separate ARM64EC/WoW64 module build configurations.
 3. Exact Wine/FEX pairing, including the Wine-side loader changes required by those FEX modules.
 4. Host libc and Android API-level requirements for every ELF dependency; inspect PT_INTERP and DT_NEEDED and resolve the complete dependency closure.
-5. Expected PE exports/imports and Wine registry configuration for both x86 and amd64 dispatch.
+5. Every packaged Wine ELF shared library is declared as `wine-library` and receives the same AArch64/Bionic preflight as `wine-host`; expected PE exports/imports and Wine registry configuration are checked for both x86 and amd64 dispatch.
 6. A reproducible package manifest with SHA-256 hashes and a detached signature from a separately provisioned trust key.
 7. Device test proving Wine starts, then a small x86 Windows test program starts through the intended WoW64 path.
 8. Separate device test proving x86-64 Windows code reaches the ARM64EC path.
@@ -71,7 +72,7 @@ The current signature verifier authenticates the manifest only when the caller s
 
 ## Current repository status
 
-Implemented: portable runtime core, POSIX process adapter, static ELF/PE checks, package manifest parsing, artifact SHA-256 checks, role-bound ABI checks, and detached Ed25519 manifest verification.
+Implemented: portable runtime core, POSIX process adapter, static ELF/PE checks (including every declared Wine shared library), package manifest parsing, artifact SHA-256 checks, role-bound ABI checks, and detached Ed25519 manifest verification.
 
 Not implemented: selected Wine/FEX source pair, Android-compatible Wine host package, FEX modules, complete dynamic dependency/symbol resolution, Wine configuration, package download/install, Android device process verification, Vulkan surface, DXVK, audio/input integration, or Windows game execution.
 
