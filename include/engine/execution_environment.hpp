@@ -39,11 +39,13 @@ struct AbiValidation {
     std::string error;
 };
 
-// This contract expects the Wine guest binary to match the selected game
-// architecture and the FEX host executable to be AArch64.
+// Linux frontend: Wine guest binary matches the game architecture.
+// Embedded FEXCore/WoW64: Wine itself is an AArch64 host binary.
+// In both modes, the translation component must be AArch64.
 [[nodiscard]] AbiValidation validate_execution_abi(
     GuestArchitecture game_architecture,
     BinaryArchitecture wine_architecture,
-    BinaryArchitecture translator_architecture);
+    BinaryArchitecture translator_architecture,
+    CpuTranslationIntegration integration);
 
 } // namespace engine
