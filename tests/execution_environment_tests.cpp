@@ -44,14 +44,27 @@ int main() {
     assert(translator_arch == engine::BinaryArchitecture::AArch64);
 
     auto compatible = engine::validate_execution_abi(
-        engine::GuestArchitecture::X86_64, wine_arch, translator_arch);
+        engine::GuestArchitecture::X86_64, wine_arch, translator_arch,\n        engine::CpuTranslationIntegration::FexLinuxFrontend);
     assert(compatible.compatible);
     auto wrong_game = engine::validate_execution_abi(
-        engine::GuestArchitecture::X86, wine_arch, translator_arch);
+        engine::GuestArchitecture::X86, wine_arch, translator_arch,\n        engine::CpuTranslationIntegration::FexLinuxFrontend);
     assert(!wrong_game.compatible);
     auto wrong_translator = engine::validate_execution_abi(
-        engine::GuestArchitecture::X86_64, wine_arch, engine::BinaryArchitecture::X86_64);
+        engine::GuestArchitecture::X86_64, wine_arch, engine::BinaryArchitecture::X86_64,\n        engine::CpuTranslationIntegration::FexLinuxFrontend);
     assert(!wrong_translator.compatible);
+
+    // Embedded FEXCore/WoW64 uses native AArch64 Wine plus AArch64 FEXCore,
+    // while the selected Windows game may still be x86-64.
+    auto embedded_compatible = engine::validate_execution_abi(
+        engine::GuestArchitecture::X86_64, engine::BinaryArchitecture::AArch64,
+        engine::BinaryArchitecture::AArch64,
+        engine::CpuTranslationIntegration::FexCoreWineWow64);
+    assert(embedded_compatible.compatible);
+    auto embedded_wrong_wine = engine::validate_execution_abi(
+        engine::GuestArchitecture::X86_64, engine::BinaryArchitecture::X86_64,
+        engine::BinaryArchitecture::AArch64,
+        engine::CpuTranslationIntegration::FexCoreWineWow64);
+    assert(!embedded_wrong_wine.compatible);
 
     paths.translator_binary = (base / "missing-translator").string();
     auto partial = engine::discover_execution_layers(paths);
