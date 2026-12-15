@@ -4,6 +4,7 @@
   "target": {
     "os": "android",
     "abi": "arm64-v8a",
+    "host_libc": "bionic",
     "minimum_android_api": 26
   },
   "integration": {
