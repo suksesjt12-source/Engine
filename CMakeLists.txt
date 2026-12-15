@@ -8,6 +8,7 @@ add_library(engine_core
     src/runtime_engine.cpp
     src/execution_pipeline.cpp
     src/execution_environment.cpp
+    src/wine_fex_package.cpp
 )
 if(UNIX OR ANDROID)
     target_sources(engine_core PRIVATE src/process_adapter.cpp)
@@ -40,6 +41,10 @@ if(ENGINE_BUILD_TESTS)
     add_executable(execution_environment_tests tests/execution_environment_tests.cpp)
     target_link_libraries(execution_environment_tests PRIVATE engine_core)
     add_test(NAME execution_environment_tests COMMAND execution_environment_tests)
+
+    add_executable(wine_fex_package_tests tests/wine_fex_package_tests.cpp)
+    target_link_libraries(wine_fex_package_tests PRIVATE engine_core)
+    add_test(NAME wine_fex_package_tests COMMAND wine_fex_package_tests)
 
     if(UNIX OR ANDROID)
         add_executable(process_adapter_tests tests/process_adapter_tests.cpp)
