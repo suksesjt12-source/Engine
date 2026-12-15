@@ -7,7 +7,7 @@ namespace {
 
 bool is_absolute_without_nul(const std::string& value) {
     return !value.empty() && value.front() == '/' &&
-           value.find('\\0') == std::string::npos;
+           value.find('\0') == std::string::npos;
 }
 
 bool is_regular_file(const std::string& path) {
