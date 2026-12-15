@@ -72,7 +72,7 @@ The core and POSIX process adapter are cross-compiled with the Android NDK for `
 - [ ] Audio and input adapters
 - [ ] End-to-end Windows game validation
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/EXECUTION_PIPELINE.md](docs/EXECUTION_PIPELINE.md) and [docs/PROCESS_ADAPTER.md](docs/PROCESS_ADAPTER.md) for implementation boundaries.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/EXECUTION_PIPELINE.md](docs/EXECUTION_PIPELINE.md), [docs/ANDROID_WINE_FEX_INTEGRATION.md](docs/ANDROID_WINE_FEX_INTEGRATION.md) and [docs/PROCESS_ADAPTER.md](docs/PROCESS_ADAPTER.md) for implementation boundaries.
 
 ## Licensing
 
