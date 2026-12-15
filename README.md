@@ -54,6 +54,7 @@ The core and POSIX process adapter are cross-compiled with the Android NDK for `
 - [x] POSIX process adapter with explicit argv, environment and working directory
 - [x] Host process-adapter tests
 - [x] Host core and execution preflight tests
+- [x] Static PE machine-type verification tests
 - [x] Android NDK core compile
 - [ ] Android device process-lifecycle verification
 - [ ] Linux userspace and Wine integration
