@@ -30,7 +30,7 @@ static void write_bionic_elf(const std::filesystem::path& p,
     ph[0].p_type=PT_INTERP; ph[0].p_flags=PF_R; ph[0].p_offset=interp_offset;
     ph[0].p_filesz=interpreter.size()+1; ph[0].p_memsz=ph[0].p_filesz;
     ph[1].p_type=PT_DYNAMIC; ph[1].p_flags=PF_R; ph[1].p_offset=dynamic_offset;
-    ph[1].p_filesz=4*sizeof(Elf64_Dyn); ph[1].p_memsz=ph[1].p_filesz;
+    ph[1].p_filesz=5*sizeof(Elf64_Dyn); ph[1].p_memsz=ph[1].p_filesz;
     ph[2].p_type=PT_LOAD; ph[2].p_flags=PF_R; ph[2].p_offset=strings_offset;
     ph[2].p_vaddr=strings_offset; ph[2].p_filesz=needed.size()+soname.size()+2;
     ph[2].p_memsz=ph[2].p_filesz; ph[2].p_align=0x1000;
