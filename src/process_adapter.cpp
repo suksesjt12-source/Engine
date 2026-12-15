@@ -137,12 +137,14 @@ ProcessLaunchResult PosixProcessAdapter::launch(const ProcessLaunchSpec& spec) {
         close(error_pipe[0]);
         if (working_directory != nullptr && chdir(working_directory) != 0) {
             const int child_error = errno;
-            (void)write(error_pipe[1], &child_error, sizeof(child_error));
+            const ssize_t ignored_write = write(error_pipe[1], &child_error, sizeof(child_error));
+            (void)ignored_write;
             _exit(127);
         }
         execve(executable, argv_data, envp_data);
         const int child_error = errno;
-        (void)write(error_pipe[1], &child_error, sizeof(child_error));
+        const ssize_t ignored_write = write(error_pipe[1], &child_error, sizeof(child_error));
+            (void)ignored_write;
         _exit(127);
     }
 
