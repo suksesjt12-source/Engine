@@ -1,6 +1,8 @@
 #include "engine/execution_environment.hpp"
 
+#include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <elf.h>
 #include <filesystem>
