@@ -1,0 +1,30 @@
+cmake_minimum_required(VERSION 3.20)
+project(engine_runtime VERSION 0.1.0 LANGUAGES CXX)
+
+option(ENGINE_BUILD_TESTS "Build runtime-core tests" ON)
+option(ENGINE_BUILD_CLI "Build the diagnostic CLI" ON)
+
+add_library(engine_core
+    src/runtime_engine.cpp
+)
+target_include_directories(engine_core PUBLIC include)
+target_compile_features(engine_core PUBLIC cxx_std_20)
+set_target_properties(engine_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+if(ANDROID)
+    target_compile_definitions(engine_core PUBLIC ENGINE_PLATFORM_ANDROID=1)
+else()
+    target_compile_definitions(engine_core PUBLIC ENGINE_PLATFORM_HOST=1)
+endif()
+
+if(ENGINE_BUILD_CLI AND NOT ANDROID)
+    add_executable(engine-runtime src/main.cpp)
+    target_link_libraries(engine-runtime PRIVATE engine_core)
+endif()
+
+if(ENGINE_BUILD_TESTS)
+    enable_testing()
+    add_executable(engine_core_tests tests/runtime_engine_tests.cpp)
+    target_link_libraries(engine_core_tests PRIVATE engine_core)
+    add_test(NAME engine_core_tests COMMAND engine_core_tests)
+endif()
