@@ -1,11 +1,12 @@
 cmake_minimum_required(VERSION 3.20)
-project(engine_runtime VERSION 0.1.0 LANGUAGES CXX)
+project(engine_runtime VERSION 0.2.0 LANGUAGES CXX)
 
 option(ENGINE_BUILD_TESTS "Build runtime-core tests" ON)
 option(ENGINE_BUILD_CLI "Build the diagnostic CLI" ON)
 
 add_library(engine_core
     src/runtime_engine.cpp
+    src/execution_pipeline.cpp
 )
 target_include_directories(engine_core PUBLIC include)
 target_compile_features(engine_core PUBLIC cxx_std_20)
@@ -27,4 +28,8 @@ if(ENGINE_BUILD_TESTS)
     add_executable(engine_core_tests tests/runtime_engine_tests.cpp)
     target_link_libraries(engine_core_tests PRIVATE engine_core)
     add_test(NAME engine_core_tests COMMAND engine_core_tests)
+
+    add_executable(execution_pipeline_tests tests/execution_pipeline_tests.cpp)
+    target_link_libraries(execution_pipeline_tests PRIVATE engine_core)
+    add_test(NAME execution_pipeline_tests COMMAND execution_pipeline_tests)
 endif()
