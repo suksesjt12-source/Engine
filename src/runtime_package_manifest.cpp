@@ -58,7 +58,7 @@ engine::RuntimeManifestVerification engine::verify_runtime_package_manifest(cons
  field(&c,"version",id+".version");field(&c,"build_id",id+".build_id");field(&c,"license",id+".license");field(&c,"target_triple",id+".target_triple");
  auto aj=c.get("artifacts");auto aa=aj?aj->a():nullptr;if(!aa||aa->empty()){err(id+" artifacts must be a non-empty array.");continue;}
  for(const auto& a:*aa){auto role=field(&a,"role","artifact.role"),rel=field(&a,"path","artifact.path"),hs=field(&a,"sha256","artifact.sha256");if(!hexn(hs,64)){err(id+" artifact SHA-256 must be 64 hex characters.");continue;}
- std::filesystem::path rp(rel);if(rel.empty()||rp.is_absolute()){err("Artifact path must be relative.");continue;}bool traversal=false;for(auto& part:rp)if(part==".."||part==".")traversal=true;if(traversal){err("Artifact path traversal rejected: "+rel);continue;}
+ std::filesystem::path rp(rel);if(rel.empty()||rp.is_absolute()){err("Artifact path must be relative.");continue;}bool traversal=false;for(const auto& part:rp)if(part==".."||part==".")traversal=true;if(traversal){err("Artifact path traversal rejected: "+rel);continue;}
  auto full=std::filesystem::canonical(base/rp,ec);if(ec){ec.clear();err("Artifact missing: "+rel);continue;}auto bi=base.begin(),fi=full.begin();for(;bi!=base.end()&&fi!=full.end()&&*bi==*fi;++bi,++fi){}if(bi!=base.end()){err("Artifact escapes package root: "+rel);continue;}if(!std::filesystem::is_regular_file(full)){err("Artifact is not a regular file: "+rel);continue;}
  auto actual=digest(full);std::string expected=hs;for(char& x:expected)if(x>='A'&&x<='F')x=char(x-'A'+'a');if(actual.empty()||actual!=expected){err("SHA-256 mismatch: "+rel);continue;}r.artifacts.push_back({id,role,rel,expected});
  }}
