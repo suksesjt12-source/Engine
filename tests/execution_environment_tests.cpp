@@ -156,6 +156,11 @@ int main() {
     auto rejected_path = engine::inspect_android_bionic_elf(path_dependency.string());
     assert(!rejected_path.passes_android_bionic_screen);
 
+    const auto missing_bionic_libc = base / "missing-bionic-libc";
+    write_android_elf(missing_bionic_libc, "/system/bin/linker64", "libcustom.so");
+    auto rejected_missing_libc = engine::inspect_android_bionic_elf(missing_bionic_libc.string());
+    assert(!rejected_missing_libc.passes_android_bionic_screen);
+
     paths.translator_binary = (base / "missing-translator").string();
     auto partial = engine::discover_execution_layers(paths);
     assert(partial.userspace_available);
