@@ -12,6 +12,13 @@ enum class GuestArchitecture {
     X86_64
 };
 
+// FEX Linux frontend and FEXCore-in-Wine are distinct integration models.
+enum class CpuTranslationIntegration {
+    Unspecified,
+    FexLinuxFrontend,
+    FexCoreWineWow64
+};
+
 struct WindowsLaunchRequest {
     std::string executable_path;
     std::string working_directory;
@@ -23,6 +30,8 @@ struct ExecutionLayerStatus {
     bool userspace_available{false};
     bool wine_available{false};
     bool cpu_translator_available{false};
+    bool wine_fex_integration_available{false};
+    CpuTranslationIntegration translator_integration{CpuTranslationIntegration::Unspecified};
     std::string userspace_id;
     std::string wine_version;
     std::string translator_id;
@@ -33,8 +42,7 @@ struct ExecutionValidation {
     std::vector<std::string> errors;
 };
 
-// Validates the inputs and required execution layers before any process is started.
-// This is deliberately a preflight contract, not a Windows process launcher.
+// Preflight contract only; this does not launch a Windows process.
 [[nodiscard]] ExecutionValidation validate_windows_launch(
     const WindowsLaunchRequest& request,
     const ExecutionLayerStatus& layers);
