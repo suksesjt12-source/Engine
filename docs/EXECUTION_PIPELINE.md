@@ -38,3 +38,16 @@ The upstream FEX FAQ says the standalone FEX Linux environment is not supported 
 ## Not implemented yet
 
 This code does not provision a root filesystem, verify a Wine FEXCore build manifest, invoke Wine/FEX, start a Windows process, create a Vulkan surface, or execute a Windows game. Next work is to define and verify a concrete Wine package contract for Android, then implement its process/environment adapter and test it on a device. No FEX frontend or Wine integration is currently bundled or operational.
+
+
+## Android Wine + FEXCore package contract
+
+The Android package model is native AArch64 Wine plus two Windows PE emulator modules:
+- Wine host executable: AArch64 ELF.
+- FEX ARM64EC module: PE machine `0xA641`.
+- FEX WoW64 x86 module: ARM64 PE machine `0xAA64`.
+- Explicit Wine and FEX build identifiers are required.
+
+The Engine now provides `inspect_pe_binary` and `verify_wine_fex_package` to check these file-format and machine-type requirements. The verifier does not execute files, inspect DLL exports/imports, validate hashes/signatures, prove Wine registry configuration, validate Android dynamic dependencies, or establish that the selected Wine/FEX revisions interoperate. Build IDs are identifiers supplied by the package source, not cryptographic attestations.
+
+This contract is based on the FEX ARM64EC build notes, which describe separate ARM64EC and AArch64 WoW64 modules and their use by Wine. See [FEX ARM64EC development notes](https://wiki.fex-emu.com/index.php/Development%3AARM64EC).
