@@ -1,5 +1,7 @@
 #include "engine/runtime_package_manifest.hpp"
+extern "C" {
 #include "tweetnacl.h"
+}
 #include <algorithm>
 #include <array>
 #include <fstream>
