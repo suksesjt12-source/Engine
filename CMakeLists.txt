@@ -51,6 +51,10 @@ if(ENGINE_BUILD_TESTS)
     target_link_libraries(runtime_package_manifest_tests PRIVATE engine_core)
     add_test(NAME runtime_package_manifest_tests COMMAND runtime_package_manifest_tests)
 
+    add_executable(runtime_package_abi_tests tests/runtime_package_abi_tests.cpp)
+    target_link_libraries(runtime_package_abi_tests PRIVATE engine_core)
+    add_test(NAME runtime_package_abi_tests COMMAND runtime_package_abi_tests)
+
     if(UNIX OR ANDROID)
         add_executable(process_adapter_tests tests/process_adapter_tests.cpp)
         target_link_libraries(process_adapter_tests PRIVATE engine_core)
