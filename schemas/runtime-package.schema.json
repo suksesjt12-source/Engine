@@ -189,6 +189,7 @@
                 "type": "string",
                 "enum": [
                   "wine-host",
+                  "wine-library",
                   "fex-arm64ec",
                   "fex-wow64"
                 ]
