@@ -1,6 +1,8 @@
 #pragma once
 
 #include <cstdint>
+#include <mutex>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -47,6 +49,10 @@ public:
     [[nodiscard]] ProcessLaunchResult launch(const ProcessLaunchSpec& spec) override;
     [[nodiscard]] ProcessStatus poll(std::int64_t process_id) override;
     [[nodiscard]] bool terminate(std::int64_t process_id, int signal_number) override;
+
+private:
+    std::mutex children_mutex_;
+    std::set<std::int64_t> owned_children_;
 };
 
 } // namespace engine
