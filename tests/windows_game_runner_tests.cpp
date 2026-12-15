@@ -1,6 +1,7 @@
 #include "engine/windows_game_runner.hpp"
 
 #include <cassert>
+#include <cstdio>
 #include <filesystem>
 #include <string>
 #include <vector>
