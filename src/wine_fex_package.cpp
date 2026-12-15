@@ -5,7 +5,6 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
-#include <limits>
 
 namespace engine {
 namespace {
@@ -49,8 +48,7 @@ PeInspection inspect_pe_binary(const std::string& path) {
     }
 
     const auto pe_offset = read_u32(dos.data() + 0x3c);
-    if (pe_offset > static_cast<std::uint32_t>(
-            std::numeric_limits<std::streamoff>::max() - 6)) {
+    if (pe_offset > 64U * 1024U * 1024U) {
         result.error = "PE header offset is out of range.";
         return result;
     }
