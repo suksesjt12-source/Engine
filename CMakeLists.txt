@@ -67,7 +67,8 @@ if(ENGINE_BUILD_TESTS)
     # TweetNaCl remains test-only to create a deterministic RFC 8032 fixture.
     add_executable(runtime_package_signature_tests
         tests/runtime_package_signature_tests.cpp
-        third_party/tweetnacl/tweetnacl.c\n        third_party/tweetnacl/randombytes.c)
+        third_party/tweetnacl/tweetnacl.c
+        third_party/tweetnacl/randombytes.c)
     target_include_directories(runtime_package_signature_tests PRIVATE third_party/tweetnacl)
     target_link_libraries(runtime_package_signature_tests PRIVATE engine_core)
     add_test(NAME runtime_package_signature_tests COMMAND runtime_package_signature_tests)
