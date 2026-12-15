@@ -2,7 +2,7 @@
 
 A standalone Android PC-game runtime engine. The project owns its runtime architecture and integrates established open-source components through explicit backend adapters.
 
-> Early development: the repository contains a portable runtime core, filesystem discovery, static ELF ABI preflight and a POSIX process adapter. It does not yet launch Windows games. Wine, FEX, DXVK and Vulkan are not yet bundled or operational. The package verifier checks file formats and machine types only; it does not certify that a package can run.
+> Early development: the repository contains a portable runtime core, filesystem discovery, ELF architecture checks, Android Bionic interpreter/DT_NEEDED screening and a POSIX process adapter. It does not yet launch Windows games. Wine, FEX, DXVK and Vulkan are not yet bundled or operational. The package verifier checks file formats, machine types and a preliminary Android Bionic ELF screen; it does not resolve the full dependency closure or certify that a package can run.
 
 ## Project principles
 
@@ -49,6 +49,7 @@ The core and POSIX process adapter are cross-compiled with the Android NDK for `
 - [x] Backend interfaces and capability model
 - [x] Windows launch request and execution-layer preflight validation
 - [x] Filesystem discovery and static ELF architecture checks
+- [x] Wine ELF PT_INTERP and DT_NEEDED Bionic preflight screen (static, partial)
 - [x] ABI gate for both Linux FEX frontend and embedded FEXCore/WoW64 Wine
 
 - [x] POSIX process adapter with explicit argv, environment and working directory
