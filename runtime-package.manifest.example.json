@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "package_id": "replace-with-unique-package-id",
+  "target": {
+    "os": "android",
+    "abi": "arm64-v8a",
+    "minimum_android_api": 26
+  },
+  "integration": {
+    "cpu_translation": "fexcore",
+    "wine_mode": "wow64-arm64ec"
+  },
+  "components": [
+    {
+      "id": "wine",
+      "source": "https://github.com/wine-mirror/wine",
+      "revision": "REPLACE_WITH_40_HEX_COMMIT",
+      "version": "REPLACE_WITH_VERSION",
+      "build_id": "REPLACE_WITH_BUILD_ID",
+      "license": "LGPL-2.1-or-later",
+      "target_triple": "aarch64-linux-android",
+      "artifacts": [
+        {
+          "path": "bin/wine",
+          "sha256": "REPLACE_WITH_64_HEX_SHA256"
+        }
+      ]
+    },
+    {
+      "id": "fex-arm64ec",
+      "source": "https://github.com/FEX-Emu/FEX",
+      "revision": "REPLACE_WITH_40_HEX_COMMIT",
+      "version": "REPLACE_WITH_VERSION",
+      "build_id": "REPLACE_WITH_BUILD_ID",
+      "license": "MIT",
+      "target_triple": "arm64ec-w64-mingw32",
+      "artifacts": [
+        {
+          "path": "lib/wine/aarch64-unix/libarm64ecfex.dll",
+          "sha256": "REPLACE_WITH_64_HEX_SHA256"
+        }
+      ]
+    },
+    {
+      "id": "fex-wow64",
+      "source": "https://github.com/FEX-Emu/FEX",
+      "revision": "REPLACE_WITH_40_HEX_COMMIT",
+      "version": "REPLACE_WITH_VERSION",
+      "build_id": "REPLACE_WITH_BUILD_ID",
+      "license": "MIT",
+      "target_triple": "aarch64-w64-mingw32",
+      "artifacts": [
+        {
+          "path": "lib/wine/aarch64-unix/libwow64fex.dll",
+          "sha256": "REPLACE_WITH_64_HEX_SHA256"
+        }
+      ]
+    }
+  ],
+  "_template_note": "Template only. Replace every REPLACE_WITH value and remove this note before packaging; this file is intentionally not schema-valid until populated with real immutable revisions and SHA-256 digests."
+}
