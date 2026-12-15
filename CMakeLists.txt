@@ -3,6 +3,17 @@ project(engine_runtime VERSION 0.3.0 LANGUAGES C CXX)
 
 option(ENGINE_BUILD_TESTS "Build runtime-core tests" ON)
 option(ENGINE_BUILD_CLI "Build the diagnostic CLI" ON)
+set(ENGINE_SODIUM_ROOT "" CACHE PATH "Prefix containing the pinned libsodium headers and static library")
+
+find_path(ENGINE_SODIUM_INCLUDE_DIR sodium.h
+    HINTS "${ENGINE_SODIUM_ROOT}/include")
+find_library(ENGINE_SODIUM_LIBRARY NAMES sodium
+    HINTS "${ENGINE_SODIUM_ROOT}/lib")
+if(NOT ENGINE_SODIUM_INCLUDE_DIR OR NOT ENGINE_SODIUM_LIBRARY)
+    message(FATAL_ERROR
+        "libsodium is required. Build the pinned libsodium release and set ENGINE_SODIUM_ROOT, "
+        "or provide ENGINE_SODIUM_INCLUDE_DIR and ENGINE_SODIUM_LIBRARY.")
+endif()
 
 add_library(engine_core
     src/runtime_engine.cpp
@@ -11,13 +22,12 @@ add_library(engine_core
     src/wine_fex_package.cpp
     src/runtime_package_manifest.cpp
     src/runtime_package_signature.cpp
-    third_party/tweetnacl/tweetnacl.c
-    third_party/tweetnacl/randombytes.c
 )
 if(UNIX OR ANDROID)
     target_sources(engine_core PRIVATE src/process_adapter.cpp)
 endif()
-target_include_directories(engine_core PUBLIC include PRIVATE third_party/tweetnacl)
+target_include_directories(engine_core PUBLIC include PRIVATE "${ENGINE_SODIUM_INCLUDE_DIR}")
+target_link_libraries(engine_core PRIVATE "${ENGINE_SODIUM_LIBRARY}")
 target_compile_features(engine_core PUBLIC cxx_std_20)
 set_target_properties(engine_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
@@ -54,7 +64,10 @@ if(ENGINE_BUILD_TESTS)
     target_link_libraries(runtime_package_manifest_tests PRIVATE engine_core)
     add_test(NAME runtime_package_manifest_tests COMMAND runtime_package_manifest_tests)
 
-    add_executable(runtime_package_signature_tests tests/runtime_package_signature_tests.cpp)
+    # TweetNaCl remains test-only to create a deterministic RFC 8032 fixture.
+    add_executable(runtime_package_signature_tests
+        tests/runtime_package_signature_tests.cpp
+        third_party/tweetnacl/tweetnacl.c)
     target_include_directories(runtime_package_signature_tests PRIVATE third_party/tweetnacl)
     target_link_libraries(runtime_package_signature_tests PRIVATE engine_core)
     add_test(NAME runtime_package_signature_tests COMMAND runtime_package_signature_tests)
