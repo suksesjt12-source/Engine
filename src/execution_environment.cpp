@@ -2,8 +2,12 @@
 
 #include <array>
 #include <cstdint>
+#include <elf.h>
 #include <filesystem>
 #include <fstream>
+#include <limits>
+#include <set>
+#include <vector>
 
 namespace engine {
 namespace {
@@ -16,6 +20,40 @@ bool is_directory(const std::string& path) {
 bool is_file(const std::string& path) {
     std::error_code error;
     return !path.empty() && std::filesystem::is_regular_file(path, error) && !error;
+}
+
+bool range_is_valid(std::uint64_t offset, std::uint64_t length, std::uint64_t size) {
+    return offset <= size && length <= size - offset;
+}
+
+template <typename T>
+bool read_object(std::ifstream& input, std::uint64_t offset, std::uint64_t size, T& value) {
+    if (!range_is_valid(offset, sizeof(T), size) ||
+        offset > static_cast<std::uint64_t>(std::numeric_limits<std::streamoff>::max())) {
+        return false;
+    }
+    input.seekg(static_cast<std::streamoff>(offset), std::ios::beg);
+    return static_cast<bool>(input.read(reinterpret_cast<char*>(&value),
+                                         static_cast<std::streamsize>(sizeof(T))));
+}
+
+bool is_bionic_linker64(const std::string& path) {
+    static const std::set<std::string> accepted{
+        "/system/bin/linker64",
+        "/system/bin/bootstrap/linker64",
+        "/system/bin/linker_asan64",
+        "/apex/com.android.runtime/bin/linker64"
+    };
+    return accepted.count(path) != 0;
+}
+
+bool looks_like_glibc_dependency(const std::string& name) {
+    static const std::set<std::string> glibc_names{
+        "libc.so.6", "libm.so.6", "libpthread.so.0", "libdl.so.2",
+        "librt.so.1", "libresolv.so.2", "libutil.so.1", "libanl.so.1",
+        "ld-linux-aarch64.so.1"
+    };
+    return glibc_names.count(name) != 0;
 }
 
 } // namespace
@@ -62,6 +100,185 @@ BinaryInspection inspect_elf_binary(const std::string& path) {
     }
 
     result.valid_elf = true;
+    return result;
+}
+
+AndroidBionicElfInspection inspect_android_bionic_elf(const std::string& path) {
+    AndroidBionicElfInspection result;
+    if (!is_file(path)) {
+        result.error = "Wine host is not a regular file.";
+        return result;
+    }
+
+    std::error_code size_error;
+    const auto file_size = std::filesystem::file_size(path, size_error);
+    if (size_error || file_size < sizeof(Elf64_Ehdr)) {
+        result.error = "Cannot determine ELF file size or ELF header is truncated.";
+        return result;
+    }
+
+    std::ifstream input(path, std::ios::binary);
+    Elf64_Ehdr header{};
+    if (!input || !read_object(input, 0, file_size, header)) {
+        result.error = "Cannot read ELF64 header.";
+        return result;
+    }
+    if (header.e_ident[EI_MAG0] != ELFMAG0 ||
+        header.e_ident[EI_MAG1] != ELFMAG1 ||
+        header.e_ident[EI_MAG2] != ELFMAG2 ||
+        header.e_ident[EI_MAG3] != ELFMAG3 ||
+        header.e_ident[EI_CLASS] != ELFCLASS64 ||
+        header.e_ident[EI_DATA] != ELFDATA2LSB ||
+        header.e_machine != EM_AARCH64) {
+        result.error = "Wine host must be a little-endian ELF64 AArch64 binary.";
+        return result;
+    }
+    if (header.e_phentsize != sizeof(Elf64_Phdr) ||
+        header.e_phnum == 0 || header.e_phnum > 4096 ||
+        !range_is_valid(header.e_phoff,
+            static_cast<std::uint64_t>(header.e_phnum) * sizeof(Elf64_Phdr), file_size)) {
+        result.error = "ELF program-header table is invalid or out of bounds.";
+        return result;
+    }
+
+    std::vector<Elf64_Phdr> program_headers;
+    program_headers.reserve(header.e_phnum);
+    for (std::uint16_t i = 0; i < header.e_phnum; ++i) {
+        Elf64_Phdr phdr{};
+        const auto offset = header.e_phoff +
+            static_cast<std::uint64_t>(i) * sizeof(Elf64_Phdr);
+        if (!read_object(input, offset, file_size, phdr)) {
+            result.error = "Cannot read ELF program header.";
+            return result;
+        }
+        if (!range_is_valid(phdr.p_offset, phdr.p_filesz, file_size)) {
+            result.error = "ELF segment points outside the file.";
+            return result;
+        }
+        program_headers.push_back(phdr);
+    }
+
+    const Elf64_Phdr* interpreter_segment = nullptr;
+    const Elf64_Phdr* dynamic_segment = nullptr;
+    for (const auto& phdr : program_headers) {
+        if (phdr.p_type == PT_INTERP) {
+            if (interpreter_segment != nullptr) {
+                result.error = "ELF contains multiple PT_INTERP segments.";
+                return result;
+            }
+            interpreter_segment = &phdr;
+        } else if (phdr.p_type == PT_DYNAMIC) {
+            if (dynamic_segment != nullptr) {
+                result.error = "ELF contains multiple PT_DYNAMIC segments.";
+                return result;
+            }
+            dynamic_segment = &phdr;
+        }
+    }
+    if (interpreter_segment == nullptr || interpreter_segment->p_filesz < 2 ||
+        interpreter_segment->p_filesz > 4096) {
+        result.error = "Wine host must declare a bounded PT_INTERP Android linker path.";
+        return result;
+    }
+
+    std::vector<char> interpreter(static_cast<std::size_t>(interpreter_segment->p_filesz));
+    input.seekg(static_cast<std::streamoff>(interpreter_segment->p_offset), std::ios::beg);
+    if (!input.read(interpreter.data(), static_cast<std::streamsize>(interpreter.size())) ||
+        interpreter.back() != '\0') {
+        result.error = "ELF PT_INTERP is truncated or not NUL-terminated.";
+        return result;
+    }
+    result.interpreter_path.assign(interpreter.data());
+    if (!is_bionic_linker64(result.interpreter_path)) {
+        result.error = "ELF interpreter is not a recognized Android Bionic linker64 path.";
+        return result;
+    }
+
+    if (dynamic_segment == nullptr || dynamic_segment->p_filesz == 0 ||
+        dynamic_segment->p_filesz > 16U * 1024U * 1024U ||
+        dynamic_segment->p_filesz % sizeof(Elf64_Dyn) != 0) {
+        result.error = "Wine host must contain a valid bounded PT_DYNAMIC segment.";
+        return result;
+    }
+
+    std::vector<Elf64_Dyn> dynamic_entries(
+        static_cast<std::size_t>(dynamic_segment->p_filesz / sizeof(Elf64_Dyn)));
+    input.seekg(static_cast<std::streamoff>(dynamic_segment->p_offset), std::ios::beg);
+    if (!input.read(reinterpret_cast<char*>(dynamic_entries.data()),
+                    static_cast<std::streamsize>(dynamic_segment->p_filesz))) {
+        result.error = "Cannot read ELF dynamic table.";
+        return result;
+    }
+
+    std::uint64_t string_table_address = 0;
+    std::uint64_t string_table_size = 0;
+    std::vector<std::uint64_t> needed_offsets;
+    bool dynamic_terminated = false;
+    for (const auto& entry : dynamic_entries) {
+        if (entry.d_tag == DT_NULL) {
+            dynamic_terminated = true;
+            break;
+        }
+        if (entry.d_tag == DT_STRTAB) string_table_address = entry.d_un.d_ptr;
+        else if (entry.d_tag == DT_STRSZ) string_table_size = entry.d_un.d_val;
+        else if (entry.d_tag == DT_NEEDED) needed_offsets.push_back(entry.d_un.d_val);
+    }
+    if (!dynamic_terminated || string_table_address == 0 ||
+        string_table_size == 0 || string_table_size > 16U * 1024U * 1024U) {
+        result.error = "ELF dynamic table is incomplete or has an invalid string table.";
+        return result;
+    }
+
+    bool mapped = false;
+    std::uint64_t string_table_offset = 0;
+    for (const auto& phdr : program_headers) {
+        if (phdr.p_type != PT_LOAD || string_table_address < phdr.p_vaddr) continue;
+        const auto delta = string_table_address - phdr.p_vaddr;
+        if (delta <= phdr.p_filesz &&
+            range_is_valid(phdr.p_offset + delta, string_table_size, file_size) &&
+            string_table_size <= phdr.p_filesz - delta) {
+            string_table_offset = phdr.p_offset + delta;
+            mapped = true;
+            break;
+        }
+    }
+    if (!mapped) {
+        result.error = "ELF dynamic string table is not mapped by a file-backed PT_LOAD segment.";
+        return result;
+    }
+
+    std::vector<char> string_table(static_cast<std::size_t>(string_table_size));
+    input.seekg(static_cast<std::streamoff>(string_table_offset), std::ios::beg);
+    if (!input.read(string_table.data(), static_cast<std::streamsize>(string_table.size()))) {
+        result.error = "Cannot read ELF dynamic string table.";
+        return result;
+    }
+
+    for (const auto offset : needed_offsets) {
+        if (offset >= string_table.size()) {
+            result.error = "ELF DT_NEEDED offset is outside the dynamic string table.";
+            return result;
+        }
+        const auto begin = string_table.begin() + static_cast<std::ptrdiff_t>(offset);
+        const auto end = std::find(begin, string_table.end(), '\0');
+        if (end == string_table.end() || end == begin) {
+            result.error = "ELF DT_NEEDED entry is empty or not NUL-terminated.";
+            return result;
+        }
+        std::string name(begin, end);
+        if (name.find('/') != std::string::npos) {
+            result.error = "ELF DT_NEEDED must use a SONAME, not a path.";
+            return result;
+        }
+        if (looks_like_glibc_dependency(name)) {
+            result.error = "ELF DT_NEEDED contains a glibc-specific library: " + name;
+            return result;
+        }
+        result.needed_libraries.push_back(std::move(name));
+    }
+
+    result.valid_elf = true;
+    result.passes_android_bionic_screen = true;
     return result;
 }
 
