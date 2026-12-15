@@ -1,0 +1,13 @@
+TweetNaCl
+
+The TweetNaCl implementation is derived from the original TweetNaCl project
+by Daniel J. Bernstein, Wesley Janssen, and Tanja Lange. The original
+TweetNaCl distribution is released into the public domain. The vendored
+tweetnacl-tools copy identifies itself as TweetNaCl version 20140427.
+
+This repository vendors only tweetnacl.c and tweetnacl.h for Ed25519
+signature verification. The additional randombytes.c adapter is original
+project code and uses the operating system /dev/urandom source.
+
+No warranty is provided. See the upstream project:
+https://tweetnacl.cr.yp.to/
