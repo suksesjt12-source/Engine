@@ -22,6 +22,7 @@ add_library(engine_core
     src/wine_fex_package.cpp
     src/runtime_package_manifest.cpp
     src/runtime_package_signature.cpp
+    src/runtime_package_session.cpp
     src/windows_game_runner.cpp
 )
 if(UNIX OR ANDROID)
