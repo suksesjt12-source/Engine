@@ -103,6 +103,12 @@ ProcessLaunchResult PosixProcessAdapter::launch(const ProcessLaunchSpec& spec) {
     }
     envp.push_back(nullptr);
 
+    const char* executable = spec.executable_path.c_str();
+    const char* working_directory = spec.working_directory.empty()
+        ? nullptr : spec.working_directory.c_str();
+    char** argv_data = argv.data();
+    char** envp_data = envp.data();
+
     int error_pipe[2];
     if (pipe(error_pipe) != 0) {
         result.error_code = errno;
@@ -129,12 +135,12 @@ ProcessLaunchResult PosixProcessAdapter::launch(const ProcessLaunchSpec& spec) {
 
     if (child == 0) {
         close(error_pipe[0]);
-        if (!spec.working_directory.empty() && chdir(spec.working_directory.c_str()) != 0) {
+        if (working_directory != nullptr && chdir(working_directory) != 0) {
             const int child_error = errno;
             (void)write(error_pipe[1], &child_error, sizeof(child_error));
             _exit(127);
         }
-        execve(spec.executable_path.c_str(), argv.data(), envp.data());
+        execve(executable, argv_data, envp_data);
         const int child_error = errno;
         (void)write(error_pipe[1], &child_error, sizeof(child_error));
         _exit(127);
@@ -187,7 +193,10 @@ ProcessStatus PosixProcessAdapter::poll(std::int64_t process_id) {
     }
 
     int status = 0;
-    const pid_t waited = waitpid(static_cast<pid_t>(process_id), &status, WNOHANG);
+    pid_t waited;
+    do {
+        waited = waitpid(static_cast<pid_t>(process_id), &status, WNOHANG);
+    } while (waited < 0 && errno == EINTR);
     if (waited == 0) {
         result.known = true;
         result.running = true;
