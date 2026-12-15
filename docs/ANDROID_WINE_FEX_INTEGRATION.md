@@ -34,7 +34,7 @@ The machine checks in Engine are only a first filter. They do not prove that the
 
 ## Android host ABI is a separate gate
 
-AArch64 ELF does not tell us whether a binary is compatible with Android's Bionic libc or with a glibc-based Linux userspace. The package manifest now requires `target.host_libc = "bionic"`; the verifier rejects a manifest declaring glibc. This is an explicit package contract, not proof that the ELF's interpreter or every DT_NEEDED dependency is Bionic-compatible. A later binary inspector must validate the actual interpreter and dependency closure.
+AArch64 ELF does not tell us whether a binary is compatible with Android's Bionic libc or with a glibc-based Linux userspace. The package manifest now requires `target.host_libc = "bionic"`; the verifier rejects a manifest declaring glibc. The Wine ELF preflight now parses PT_INTERP and DT_NEEDED, requires a recognized Android linker64 path, rejects obvious glibc loader/library names, and rejects DT_NEEDED entries containing paths. This is still only a preliminary screen: it does not resolve every dependency against the target device, inspect symbol versions/relocations, or prove execution compatibility.
 
 Before selecting a Wine package, the build must explicitly prove one of these strategies:
 
@@ -50,7 +50,7 @@ A candidate package is acceptable only when all of the following are recorded an
 1. Exact Wine source repository, immutable commit, patch set and license.
 2. Exact FEX source commit and separate ARM64EC/WoW64 module build configurations.
 3. Exact Wine/FEX pairing, including the Wine-side loader changes required by those FEX modules.
-4. Host libc and Android API-level requirements for every ELF dependency.
+4. Host libc and Android API-level requirements for every ELF dependency; inspect PT_INTERP and DT_NEEDED and resolve the complete dependency closure.
 5. Expected PE exports/imports and Wine registry configuration for both x86 and amd64 dispatch.
 6. A reproducible package manifest with SHA-256 hashes and a detached signature from a separately provisioned trust key.
 7. Device test proving Wine starts, then a small x86 Windows test program starts through the intended WoW64 path.
@@ -63,8 +63,8 @@ The current signature verifier authenticates the manifest only when the caller s
 1. Keep the portable core and Android ARM64 CI green.
 2. Select a Wine/FEX source pair only after checking matching patches, licenses, host libc and target ABI.
 3. Build the Wine host and both FEX PE modules reproducibly; record actual commit IDs and build IDs.
-4. Extend the package contract to describe the actual host ABI and runtime dependencies, rather than inferring them from ELF machine type.
-5. Add dependency and symbol validation to package verification.
+4. Resolve the complete DT_NEEDED dependency closure against the declared Android API/device environment and add symbol-version/relocation validation.
+5. Add package-level checks for all Wine ELF shared objects, not only the Wine host executable.
 6. Add an Android process/environment adapter that invokes the verified Wine host with a controlled environment.
 7. Verify Wine startup and WoW64/ARM64EC dispatch on a real Android ARM64 device.
 8. Only after execution works, implement the Vulkan device/surface path and evaluate DXVK.
@@ -73,7 +73,7 @@ The current signature verifier authenticates the manifest only when the caller s
 
 Implemented: portable runtime core, POSIX process adapter, static ELF/PE checks, package manifest parsing, artifact SHA-256 checks, role-bound ABI checks, and detached Ed25519 manifest verification.
 
-Not implemented: selected Wine/FEX source pair, Android-compatible Wine host package, FEX modules, dynamic dependency/symbol checks, Wine configuration, package download/install, Android device process verification, Vulkan surface, DXVK, audio/input integration, or Windows game execution.
+Not implemented: selected Wine/FEX source pair, Android-compatible Wine host package, FEX modules, complete dynamic dependency/symbol resolution, Wine configuration, package download/install, Android device process verification, Vulkan surface, DXVK, audio/input integration, or Windows game execution.
 
 A successful core build is not a successful Windows runtime. No game compatibility or performance claim should be made before device testing.
 
