@@ -1,6 +1,7 @@
 #include "engine/process_adapter.hpp"
 
 #include <cerrno>
+#include <climits>
 #include <cstring>
 #include <map>
 #include <string>
