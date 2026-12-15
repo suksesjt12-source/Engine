@@ -2,13 +2,13 @@
 
 A standalone Android PC-game runtime engine. The project owns its runtime architecture and integrates established open-source components through explicit backend adapters.
 
-> Early development: this repository currently contains the runtime-core foundation only. Wine, FEX, DXVK and Vulkan are integration targets, not yet bundled or operational in this initial scaffold.
+> Early development: the repository contains a portable runtime core and Windows execution preflight contracts. It does not yet launch Windows games. Wine, FEX, DXVK and Vulkan are not yet bundled or operational.
 
 ## Project principles
 
 - Runtime engine first; no launcher/UI scope.
 - Original core architecture; no dependency on Amphora source or branding.
-- Components are isolated behind versioned interfaces.
+- Components are isolated behind explicit interfaces.
 - No component replacement without a documented technical reason.
 - Android ARM64 is the first deployment target; host builds support development and tests.
 
@@ -17,15 +17,15 @@ A standalone Android PC-game runtime engine. The project owns its runtime archit
 ```
 Runtime Core
   ├── Configuration and lifecycle
-  ├── Backend registry and capability negotiation
-  ├── Execution backend interface
-  │     ├── Wine integration (planned)
-  │     └── FEX integration (planned; requires a compatible Linux userspace)
+  ├── Backend interfaces and capability model
+  ├── Windows execution preflight
+  │     ├── Linux userspace requirement
+  │     ├── Wine requirement
+  │     └── CPU translator requirement
   ├── Graphics backend interface
-  │     ├── Vulkan device discovery (planned)
+  │     ├── Vulkan device/surface path (planned)
   │     └── DXVK integration (planned)
-  ├── Audio backend interface (planned)
-  └── Android platform adapter (planned)
+  └── Android platform adapters (planned)
 ```
 
 Wine provides Windows API compatibility. FEX translates x86/x86-64 Linux userspace programs to AArch64; it is not a Windows loader and must be paired with a suitable Wine/Linux userspace arrangement. DXVK translates Direct3D 9/10/11 to Vulkan. These components are not interchangeable.
@@ -43,21 +43,24 @@ ctest --test-dir build --output-on-failure
 
 ## Android
 
-The core is kept platform-neutral so it can be cross-compiled with the Android NDK. Android-specific process, filesystem, graphics-surface and input integration will live in separate platform adapters. A successful core build does not imply that Windows games can already run on Android.
+The portable core is cross-compiled with the Android NDK for `arm64-v8a`. Android-specific process, filesystem, graphics-surface and input integration will live in separate platform adapters. A successful core build does not imply that Windows games can already run on Android.
 
 ## Current status
 
 - [x] Runtime-core lifecycle and configuration foundation
 - [x] Backend interfaces and capability model
-- [x] Host build and unit tests
+- [x] Windows launch request and execution-layer preflight validation
+- [x] Host core tests and execution preflight tests
 - [ ] Android NDK build verification
 - [ ] Android platform adapter
-- [ ] Wine userspace integration
-- [ ] FEX execution integration
+- [ ] Linux userspace and Wine integration
+- [ ] Compatible CPU translation integration
 - [ ] Vulkan device and surface integration
 - [ ] DXVK integration
 - [ ] Audio and input adapters
 - [ ] End-to-end Windows game validation
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/EXECUTION_PIPELINE.md](docs/EXECUTION_PIPELINE.md) for implementation boundaries and the integration sequence.
 
 ## Licensing
 
