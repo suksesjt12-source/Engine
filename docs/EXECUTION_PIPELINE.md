@@ -33,13 +33,13 @@ These checks are static. They do not validate libc compatibility, dynamic depend
 
 ## Android Wine + FEXCore package roles
 
-The schema-v1 package model expects:
+The schema-v1 package model requires `target.host_libc = "bionic"` and expects:
 
 - `wine-host`: AArch64 ELF.
 - `fex-arm64ec`: PE machine `0xA641`.
 - `fex-wow64`: ARM64 PE machine `0xAA64`.
 
-These roles are necessary but insufficient. AArch64 ELF does not identify Bionic versus glibc compatibility. The package contract must be extended with an explicit host ABI and dependency closure before accepting an actual Android Wine package. The source revisions must also be a tested pair; independent commit IDs do not establish compatibility.
+These roles are necessary but insufficient. The manifest's Bionic declaration is a policy gate, not proof of the binary's actual libc. AArch64 ELF does not identify Bionic versus glibc compatibility. The package verifier still needs ELF interpreter and dynamic dependency inspection before accepting an actual Android Wine package. The source revisions must also be a tested pair; independent commit IDs do not establish compatibility.
 
 ## Preflight
 
