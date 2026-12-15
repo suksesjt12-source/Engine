@@ -19,6 +19,9 @@ int main() {
     assert(!missing_result.started);
     assert(missing_result.error_code != 0);
 
+    assert(!adapter.terminate(1, 15));
+    assert(!adapter.poll(1).known);
+
     engine::ProcessLaunchSpec request;
     request.executable_path = "/bin/true";
     request.arguments = {"argument with spaces", "literal;not-a-shell-command"};
