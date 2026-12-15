@@ -1,12 +1,10 @@
 #include "engine/runtime_package_manifest.hpp"
-extern "C" {
-#include "tweetnacl.h"
-}
+#include <sodium.h>
 #include <algorithm>
 #include <array>
 #include <fstream>
 #include <string>
-#include <vector>
+
 namespace {
 constexpr size_t kMaxManifestBytes = 4U * 1024U * 1024U;
 constexpr size_t kMaxSignatureFileBytes = 256U;
@@ -20,7 +18,7 @@ bool read_file_limited(const std::string& path, size_t limit, std::string& outpu
         const auto count = input.gcount();
         if (count > 0) {
             const auto bytes = static_cast<size_t>(count);
-            if (bytes > limit - output.size()) return false;
+            if (output.size() > limit || bytes > limit - output.size()) return false;
             output.append(buffer.data(), bytes);
         }
     }
@@ -80,19 +78,14 @@ engine::RuntimeManifestVerification engine::verify_signed_runtime_package(
         return result;
     }
 
-    std::vector<unsigned char> signed_message(signature.size() + manifest.size());
-    std::copy(signature.begin(), signature.end(), signed_message.begin());
-    std::copy(manifest.begin(), manifest.end(), signed_message.begin() + signature.size());
-    std::vector<unsigned char> verified_message(manifest.size() + crypto_sign_BYTES);
-    unsigned long long verified_size = 0;
-    if (crypto_sign_open(verified_message.data(), &verified_size, signed_message.data(),
-            static_cast<unsigned long long>(signed_message.size()), public_key.data()) != 0 ||
-        verified_size != manifest.size() ||
-        !std::equal(manifest.begin(), manifest.end(), verified_message.begin())) {
+    if (sodium_init() < 0 ||
+        crypto_sign_verify_detached(signature.data(),
+            reinterpret_cast<const unsigned char*>(manifest.data()),
+            static_cast<unsigned long long>(manifest.size()), public_key.data()) != 0) {
         add_error(result, "Ed25519 signature verification failed.");
         return result;
     }
 
-    // Parse and verify the exact byte sequence whose signature was checked.
+    // Parse and verify the exact byte sequence whose detached signature was checked.
     return verify_runtime_package_content(manifest, package_root);
 }
