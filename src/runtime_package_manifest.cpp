@@ -48,7 +48,7 @@ engine::RuntimeManifestVerification engine::verify_runtime_package_manifest_cont
  auto field=[&](const J* o,const char* k,const std::string& label){auto s=gs(o?o->get(k):nullptr);if(!s||s->empty()){err(label+" missing or not a string.");return std::string{};}return *s;};
  auto n=j.get("schema_version");if(!n||!n->n()||*n->n()!=1)err("schema_version must be 1.");
  r.package_id=field(&j,"package_id","package_id");
- const J* t=j.get("target");if(field(t,"os","target.os")!="android")err("Target OS must be android.");if(field(t,"abi","target.abi")!="arm64-v8a")err("Target ABI must be arm64-v8a.");auto api=t?t->get("minimum_android_api"):nullptr;if(!api||!api->n()||*api->n()<26||*api->n()>1000)err("minimum_android_api must be >= 26.");
+ const J* t=j.get("target");if(field(t,"os","target.os")!="android")err("Target OS must be android.");if(field(t,"abi","target.abi")!="arm64-v8a")err("Target ABI must be arm64-v8a.");if(field(t,"host_libc","target.host_libc")!="bionic")err("Target host_libc must be bionic; glibc binaries are not accepted as Android-native Wine host binaries.");auto api=t?t->get("minimum_android_api"):nullptr;if(!api||!api->n()||*api->n()<26||*api->n()>1000)err("minimum_android_api must be >= 26.");
  const J* in=j.get("integration");if(field(in,"cpu_translation","cpu_translation")!="fexcore")err("CPU translation must be fexcore.");if(field(in,"wine_mode","wine_mode")!="wow64-arm64ec")err("Wine mode must be wow64-arm64ec.");
  auto cs=j.get("components");auto arr=cs?cs->a():nullptr;if(!arr){err("components must be an array.");return r;}
  std::error_code ec;auto base=std::filesystem::canonical(root,ec);if(ec||!std::filesystem::is_directory(base)){err("Package root is not a directory.");return r;}
