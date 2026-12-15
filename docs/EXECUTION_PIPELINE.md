@@ -27,6 +27,7 @@ See [ANDROID_WINE_FEX_INTEGRATION.md](ANDROID_WINE_FEX_INTEGRATION.md) for the i
 - inspect_elf_binary validates ELF magic, little-endian encoding, class and machine for x86, x86-64 and AArch64.
 - validate_execution_abi distinguishes the guest Wine binary expected by the standalone FEX Linux frontend from an AArch64 Wine host expected by embedded FEXCore/WoW64.
 - The runtime package verifier checks the required Wine/FEX component roles, SHA-256 artifact hashes, path containment and declared ELF/PE machine types.
+- `WindowsGameRunner` now gates launch on the declarative preflight, validates absolute Wine/game paths and the working directory, then invokes the Wine host directly with an argv vector. It does not use a shell and does not infer Wine/FEX command-line options.
 - Detached Ed25519 verification authenticates the exact manifest bytes only when the caller supplies a trusted public key from an independent trust store. Production key provisioning/rotation/revocation is not implemented.
 
 The Wine host additionally receives a bounded ELF64 program-header/dynamic-table inspection: PT_INTERP must name a recognized Android linker64 path; DT_NEEDED names are extracted; obvious glibc-specific SONAMEs and path-valued dependencies are rejected. These checks are static and deliberately conservative. They do not resolve the full dependency closure against a device/API level, inspect symbol versions or relocations, validate PE imports/exports, Wine build options, FEX configuration, registry dispatch, or runtime interoperability.
@@ -51,7 +52,7 @@ These roles are necessary but insufficient. The manifest's Bionic declaration is
 
 ## Not implemented yet
 
-Engine does not yet select or build a Wine/FEX source pair, provision a runtime userspace, validate Android libc/dependencies, inspect PE exports/imports, invoke Wine, start a Windows process, create a Vulkan surface, integrate DXVK, or execute a Windows game. No Wine/FEX runtime package is currently bundled or operational.
+Engine does not yet select or build a Wine/FEX source pair, provision a runtime userspace, validate Android libc/dependencies, inspect PE exports/imports, establish Wine/FEX interoperability, create a Vulkan surface, integrate DXVK, or execute a validated Windows game. The new Wine process coordinator is only a process-launch boundary; it does not supply the missing runtime components. No Wine/FEX runtime package is currently bundled or operational.
 
 ## Runtime package manifest and verification
 
