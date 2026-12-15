@@ -9,28 +9,87 @@ extern "C" {
 #include <fstream>
 #include <string>
 #include <vector>
-static std::string hex(const unsigned char* p,size_t n){static const char d[]="0123456789abcdef";std::string s;for(size_t i=0;i<n;++i){s+=d[p[i]>>4];s+=d[p[i]&15];}return s;}
-static void elf(const std::filesystem::path&p){std::array<unsigned char,20>b{};b[0]=0x7f;b[1]='E';b[2]='L';b[3]='F';b[4]=2;b[5]=1;b[18]=183;std::ofstream f(p,std::ios::binary);f.write((char*)b.data(),b.size());}
-static void pe(const std::filesystem::path&p,unsigned short m){std::array<unsigned char,70>b{};b[0]='M';b[1]='Z';b[0x3c]=64;b[64]='P';b[65]='E';b[68]=m&255;b[69]=m>>8;std::ofstream f(p,std::ios::binary);f.write((char*)b.data(),b.size());}
-int main(){
- namespace fs=std::filesystem;auto b=fs::temp_directory_path()/"engine-signed-package-test";std::error_code ec;fs::remove_all(b,ec);fs::create_directories(b/"pkg"/"bin");fs::create_directories(b/"pkg"/"lib");
- elf(b/"pkg"/"bin"/"wine");pe(b/"pkg"/"lib"/"ec.dll",0xA641);pe(b/"pkg"/"lib"/"wow.dll",0xAA64);
- const char* h1="db825324fe88e8c66b386d4bd42030a16d51e4b90959cffa84fde3fde39732c9";
- const char* h2="f60d2019e7a10b0b7cc7c8b143d7bc778860254bef6532c546fcb37cc0a9be49";
- const char* h3="409b5b7390bfe5babe4fdca176344d137fb483c49f55e3a2c2adfd0ba271774c";
- std::string m=std::string(R"({"schema_version":1,"package_id":"signed","target":{"os":"android","abi":"arm64-v8a","minimum_android_api":26},"integration":{"cpu_translation":"fexcore","wine_mode":"wow64-arm64ec"},"components":[)")+
- R"({"id":"wine","source":"https://example.org/wine","revision":"0123456789012345678901234567890123456789","version":"1","build_id":"w","license":"LGPL","target_triple":"aarch64-linux-android","artifacts":[{"role":"wine-host","path":"bin/wine","sha256":")"+h1+R"("}]},)"+
- R"({"id":"fex-arm64ec","source":"https://example.org/fex","revision":"0123456789012345678901234567890123456789","version":"1","build_id":"f","license":"MIT","target_triple":"arm64ec-w64-mingw32","artifacts":[{"role":"fex-arm64ec","path":"lib/ec.dll","sha256":")"+h2+R"("}]},)"+
- R"({"id":"fex-wow64","source":"https://example.org/fex","revision":"0123456789012345678901234567890123456789","version":"1","build_id":"f","license":"MIT","target_triple":"aarch64-w64-mingw32","artifacts":[{"role":"fex-wow64","path":"lib/wow.dll","sha256":")"+h3+R"("}]}]})";
- auto mf=b/"manifest.json",sig=b/"manifest.sig";{std::ofstream f(mf,std::ios::binary);f<<m;}
- const std::string seed="9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60";
- const std::string pub="d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a";
- auto dec=[](const std::string&s){std::vector<unsigned char>v(s.size()/2);for(size_t i=0;i<v.size();++i){auto n=[](char c){return c<='9'?c-'0':c-'a'+10;};v[i]=(n(s[2*i])<<4)|n(s[2*i+1]);}return v;};
- auto sd=dec(seed),pd=dec(pub);std::array<unsigned char,crypto_sign_SECRETKEYBYTES>sk{};std::copy(sd.begin(),sd.end(),sk.begin());std::copy(pd.begin(),pd.end(),sk.begin()+32);
- std::vector<unsigned char>sm(m.size()+crypto_sign_BYTES);unsigned long long sml=0;assert(crypto_sign(sm.data(),&sml,(const unsigned char*)m.data(),m.size(),sk.data())==0);
- {std::ofstream f(sig);f<<hex(sm.data(),crypto_sign_BYTES);}
- auto good=engine::verify_signed_runtime_package(mf.string(),(b/"pkg").string(),sig.string(),pub);assert(good.valid&&good.package_id=="signed");
- auto wrong=engine::verify_signed_runtime_package(mf.string(),(b/"pkg").string(),sig.string(),"3b6a27bcceb6a42d62a3a8d02a6f0d73653215771de243a63ac048a18b59da29");assert(!wrong.valid);
- {std::ofstream f(mf,std::ios::trunc);f<<m<<' ';}auto changed=engine::verify_signed_runtime_package(mf.string(),(b/"pkg").string(),sig.string(),pub);assert(!changed.valid);
- fs::remove_all(b,ec);return 0;
+
+static std::string hex(const unsigned char* p, size_t n) {
+    static const char d[] = "0123456789abcdef";
+    std::string s;
+    for (size_t i = 0; i < n; ++i) { s += d[p[i] >> 4]; s += d[p[i] & 15]; }
+    return s;
+}
+static void elf(const std::filesystem::path& p) {
+    std::array<unsigned char, 20> b{};
+    b[0] = 0x7f; b[1] = 'E'; b[2] = 'L'; b[3] = 'F'; b[4] = 2; b[5] = 1; b[18] = 183;
+    std::ofstream f(p, std::ios::binary); f.write(reinterpret_cast<char*>(b.data()), b.size());
+}
+static void pe(const std::filesystem::path& p, unsigned short m) {
+    std::array<unsigned char, 70> b{};
+    b[0] = 'M'; b[1] = 'Z'; b[0x3c] = 64; b[64] = 'P'; b[65] = 'E';
+    b[68] = m & 255; b[69] = m >> 8;
+    std::ofstream f(p, std::ios::binary); f.write(reinterpret_cast<char*>(b.data()), b.size());
+}
+
+int main() {
+    namespace fs = std::filesystem;
+    auto b = fs::temp_directory_path() / "engine-signed-package-test";
+    std::error_code ec;
+    fs::remove_all(b, ec);
+    fs::create_directories(b / "pkg" / "bin");
+    fs::create_directories(b / "pkg" / "lib");
+    elf(b / "pkg" / "bin" / "wine");
+    pe(b / "pkg" / "lib" / "ec.dll", 0xA641);
+    pe(b / "pkg" / "lib" / "wow.dll", 0xAA64);
+
+    const char* h1 = "db825324fe88e8c66b386d4bd42030a16d51e4b90959cffa84fde3fde39732c9";
+    const char* h2 = "f60d2019e7a10b0b7cc7c8b143d7bc778860254bef6532c546fcb37cc0a9be49";
+    const char* h3 = "409b5b7390bfe5babe4fdca176344d137fb483c49f55e3a2c2adfd0ba271774c";
+    std::string m = std::string(R"({"schema_version":1,"package_id":"signed","target":{"os":"android","abi":"arm64-v8a","minimum_android_api":26},"integration":{"cpu_translation":"fexcore","wine_mode":"wow64-arm64ec"},"components":[)") +
+        R"({"id":"wine","source":"https://example.org/wine","revision":"0123456789012345678901234567890123456789","version":"1","build_id":"w","license":"LGPL","target_triple":"aarch64-linux-android","artifacts":[{"role":"wine-host","path":"bin/wine","sha256":")" + h1 + R"("}]},)" +
+        R"({"id":"fex-arm64ec","source":"https://example.org/fex","revision":"0123456789012345678901234567890123456789","version":"1","build_id":"f","license":"MIT","target_triple":"arm64ec-w64-mingw32","artifacts":[{"role":"fex-arm64ec","path":"lib/ec.dll","sha256":")" + h2 + R"("}]},)" +
+        R"({"id":"fex-wow64","source":"https://example.org/fex","revision":"0123456789012345678901234567890123456789","version":"1","build_id":"f","license":"MIT","target_triple":"aarch64-w64-mingw32","artifacts":[{"role":"fex-wow64","path":"lib/wow.dll","sha256":")" + h3 + R"("}]}]})";
+
+    auto mf = b / "manifest.json";
+    auto sig = b / "manifest.sig";
+    { std::ofstream f(mf, std::ios::binary); f << m; }
+
+    const std::string seed = "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60";
+    const std::string pub = "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a";
+    auto dec = [](const std::string& s) {
+        std::vector<unsigned char> v(s.size() / 2);
+        for (size_t i = 0; i < v.size(); ++i) {
+            auto n = [](char c) { return c <= '9' ? c - '0' : c - 'a' + 10; };
+            v[i] = static_cast<unsigned char>((n(s[2 * i]) << 4) | n(s[2 * i + 1]));
+        }
+        return v;
+    };
+    auto sd = dec(seed), pd = dec(pub);
+    std::array<unsigned char, crypto_sign_SECRETKEYBYTES> sk{};
+    std::copy(sd.begin(), sd.end(), sk.begin());
+    std::copy(pd.begin(), pd.end(), sk.begin() + 32);
+    std::vector<unsigned char> sm(m.size() + crypto_sign_BYTES);
+    unsigned long long sml = 0;
+    assert(crypto_sign(sm.data(), &sml, reinterpret_cast<const unsigned char*>(m.data()), m.size(), sk.data()) == 0);
+    const std::string signature_hex = hex(sm.data(), crypto_sign_BYTES);
+    { std::ofstream f(sig); f << signature_hex; }
+
+    auto good = engine::verify_signed_runtime_package(mf.string(), (b / "pkg").string(), sig.string(), pub);
+    assert(good.valid && good.package_id == "signed");
+    auto wrong = engine::verify_signed_runtime_package(mf.string(), (b / "pkg").string(), sig.string(),
+        "3b6a27bcceb6a42d62a3a8d02a6f0d73653215771de243a63ac048a18b59da29");
+    assert(!wrong.valid);
+
+    { std::ofstream f(mf, std::ios::trunc); f << m << ' '; }
+    auto changed = engine::verify_signed_runtime_package(mf.string(), (b / "pkg").string(), sig.string(), pub);
+    assert(!changed.valid);
+
+    { std::ofstream f(sig, std::ios::trunc); f << std::string(257, 'a'); }
+    auto oversized_signature = engine::verify_signed_runtime_package(mf.string(), (b / "pkg").string(), sig.string(), pub);
+    assert(!oversized_signature.valid);
+
+    { std::ofstream f(mf, std::ios::trunc); f << std::string(4U * 1024U * 1024U + 1U, ' '); }
+    { std::ofstream f(sig, std::ios::trunc); f << signature_hex; }
+    auto oversized_manifest = engine::verify_signed_runtime_package(mf.string(), (b / "pkg").string(), sig.string(), pub);
+    assert(!oversized_manifest.valid);
+
+    fs::remove_all(b, ec);
+    return 0;
 }
