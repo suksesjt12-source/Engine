@@ -10,14 +10,16 @@ class FakeProcessAdapter final : public engine::IProcessAdapter {
 public:
     engine::ProcessLaunchSpec last_spec;
     bool should_start{true};
+    engine::ProcessStatus status{true, true, -1, 0};
+    bool terminated{false};
 
     engine::ProcessLaunchResult launch(const engine::ProcessLaunchSpec& spec) override {
         last_spec = spec;
         return {should_start, should_start ? 4242 : -1,
                 should_start ? 0 : 2, should_start ? "" : "fake launch failure"};
     }
-    engine::ProcessStatus poll(std::int64_t) override { return {}; }
-    bool terminate(std::int64_t, int) override { return false; }
+    engine::ProcessStatus poll(std::int64_t) override { return status; }
+    bool terminate(std::int64_t, int) override { terminated = true; return true; }
 };
 
 int main() {
@@ -56,6 +58,18 @@ int main() {
     assert(process.last_spec.arguments[0] == game.string());
     assert(process.last_spec.arguments[1] == "--test");
     assert(process.last_spec.arguments[2] == "argument with spaces");
+
+    engine::WindowsGameSession session(process);
+    auto session_launch = session.launch(request, layers, wine.string());
+    assert(session_launch.accepted);
+    assert(session.state() == engine::WindowsGameSessionState::Running);
+    assert(session.process_id() == 4242);
+    assert(session.terminate() && process.terminated);
+    process.status = {true, false, 0, 0};
+    const auto completed = session.refresh();
+    assert(completed.known && !completed.running && completed.exit_code == 0);
+    assert(session.state() == engine::WindowsGameSessionState::Exited);
+    assert(session.process_id() == -1);
 
     process.should_start = false;
     auto failed = runner.launch(request, layers, wine.string());
