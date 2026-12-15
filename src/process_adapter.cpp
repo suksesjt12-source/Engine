@@ -168,12 +168,21 @@ ProcessLaunchResult PosixProcessAdapter::launch(const ProcessLaunchSpec& spec) {
 
     result.started = true;
     result.process_id = static_cast<std::int64_t>(child);
+    {
+        std::lock_guard<std::mutex> lock(children_mutex_);
+        owned_children_.insert(result.process_id);
+    }
     return result;
 }
 
 ProcessStatus PosixProcessAdapter::poll(std::int64_t process_id) {
     ProcessStatus result;
     if (process_id <= 0 || process_id > static_cast<std::int64_t>(INT_MAX)) {
+        return result;
+    }
+
+    std::lock_guard<std::mutex> lock(children_mutex_);
+    if (owned_children_.find(process_id) == owned_children_.end()) {
         return result;
     }
 
@@ -188,6 +197,7 @@ ProcessStatus PosixProcessAdapter::poll(std::int64_t process_id) {
         return result;
     }
 
+    owned_children_.erase(process_id);
     result.known = true;
     if (WIFEXITED(status)) {
         result.exit_code = WEXITSTATUS(status);
@@ -200,6 +210,10 @@ ProcessStatus PosixProcessAdapter::poll(std::int64_t process_id) {
 bool PosixProcessAdapter::terminate(std::int64_t process_id, int signal_number) {
     if (process_id <= 0 || process_id > static_cast<std::int64_t>(INT_MAX) ||
         signal_number <= 0) {
+        return false;
+    }
+    std::lock_guard<std::mutex> lock(children_mutex_);
+    if (owned_children_.find(process_id) == owned_children_.end()) {
         return false;
     }
     return kill(static_cast<pid_t>(process_id), signal_number) == 0;
