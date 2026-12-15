@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(engine_runtime VERSION 0.2.0 LANGUAGES CXX)
+project(engine_runtime VERSION 0.3.0 LANGUAGES CXX)
 
 option(ENGINE_BUILD_TESTS "Build runtime-core tests" ON)
 option(ENGINE_BUILD_CLI "Build the diagnostic CLI" ON)
@@ -9,6 +9,9 @@ add_library(engine_core
     src/execution_pipeline.cpp
     src/execution_environment.cpp
 )
+if(UNIX OR ANDROID)
+    target_sources(engine_core PRIVATE src/process_adapter.cpp)
+endif()
 target_include_directories(engine_core PUBLIC include)
 target_compile_features(engine_core PUBLIC cxx_std_20)
 set_target_properties(engine_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -37,4 +40,10 @@ if(ENGINE_BUILD_TESTS)
     add_executable(execution_environment_tests tests/execution_environment_tests.cpp)
     target_link_libraries(execution_environment_tests PRIVATE engine_core)
     add_test(NAME execution_environment_tests COMMAND execution_environment_tests)
+
+    if(UNIX OR ANDROID)
+        add_executable(process_adapter_tests tests/process_adapter_tests.cpp)
+        target_link_libraries(process_adapter_tests PRIVATE engine_core)
+        add_test(NAME process_adapter_tests COMMAND process_adapter_tests)
+    endif()
 endif()
