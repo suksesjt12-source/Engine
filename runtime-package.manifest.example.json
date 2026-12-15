@@ -21,6 +21,7 @@
       "target_triple": "aarch64-linux-android",
       "artifacts": [
         {
+          "role": "wine-host",
           "path": "bin/wine",
           "sha256": "REPLACE_WITH_64_HEX_SHA256"
         }
@@ -36,6 +37,7 @@
       "target_triple": "arm64ec-w64-mingw32",
       "artifacts": [
         {
+          "role": "fex-arm64ec",
           "path": "lib/wine/aarch64-unix/libarm64ecfex.dll",
           "sha256": "REPLACE_WITH_64_HEX_SHA256"
         }
@@ -51,6 +53,7 @@
       "target_triple": "aarch64-w64-mingw32",
       "artifacts": [
         {
+          "role": "fex-wow64",
           "path": "lib/wine/aarch64-unix/libwow64fex.dll",
           "sha256": "REPLACE_WITH_64_HEX_SHA256"
         }
