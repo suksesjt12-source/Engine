@@ -166,6 +166,7 @@
             "type": "object",
             "additionalProperties": false,
             "required": [
+              "role",
               "path",
               "sha256"
             ],
@@ -178,6 +179,14 @@
               "sha256": {
                 "type": "string",
                 "pattern": "^[0-9a-f]{64}$"
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "wine-host",
+                  "fex-arm64ec",
+                  "fex-wow64"
+                ]
               }
             }
           }
