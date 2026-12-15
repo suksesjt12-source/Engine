@@ -2,6 +2,7 @@
 #include <array>
 #include <cassert>
 #include <cstring>
+#include <cstdint>
 #include <elf.h>
 #include <filesystem>
 #include <fstream>
