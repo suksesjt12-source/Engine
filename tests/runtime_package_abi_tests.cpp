@@ -15,7 +15,7 @@ void write_pe(const std::filesystem::path& p,unsigned short machine) {
     std::ofstream f(p,std::ios::binary);f.write(reinterpret_cast<const char*>(b.data()),b.size());
 }
 std::string manifest(const std::string& ec_hash) {
-return std::string(R"({"schema_version":1,"package_id":"abi-fixture","target":{"os":"android","abi":"arm64-v8a","minimum_android_api":26},"integration":{"cpu_translation":"fexcore","wine_mode":"wow64-arm64ec"},"components":[)")+
+return std::string(R"({"schema_version":1,"package_id":"abi-fixture","target":{"os":"android","abi":"arm64-v8a","host_libc":"bionic","minimum_android_api":26},"integration":{"cpu_translation":"fexcore","wine_mode":"wow64-arm64ec"},"components":[)")+
 R"({"id":"wine","source":"https://example.org/wine","revision":"0123456789012345678901234567890123456789","version":"test","build_id":"wine-fixture","license":"LGPL-2.1-or-later","target_triple":"aarch64-linux-android","artifacts":[{"role":"wine-host","path":"bin/wine","sha256":"db825324fe88e8c66b386d4bd42030a16d51e4b90959cffa84fde3fde39732c9"}]},)"+
 R"({"id":"fex-arm64ec","source":"https://example.org/fex","revision":"0123456789012345678901234567890123456789","version":"test","build_id":"fex-fixture","license":"MIT","target_triple":"arm64ec-w64-mingw32","artifacts":[{"role":"fex-arm64ec","path":"lib/arm64ec.dll","sha256":")"+ec_hash+R"("}]},)"+
 R"({"id":"fex-wow64","source":"https://example.org/fex","revision":"0123456789012345678901234567890123456789","version":"test","build_id":"fex-fixture","license":"MIT","target_triple":"aarch64-w64-mingw32","artifacts":[{"role":"fex-wow64","path":"lib/wow64.dll","sha256":"409b5b7390bfe5babe4fdca176344d137fb483c49f55e3a2c2adfd0ba271774c"}]}]})";
