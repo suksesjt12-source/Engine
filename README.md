@@ -64,7 +64,7 @@ The core and POSIX process adapter are cross-compiled with the Android NDK for `
 - [x] Runtime manifest parser with artifact SHA-256 verification and package-root path containment
 - [x] Role-bound package verification for AArch64 Wine ELF, FEX ARM64EC PE and FEX WoW64 ARM64 PE
 - [x] Detached Ed25519 signature verification with caller-provisioned trusted public key (libsodium); publisher key provisioning and real Wine/FEX compatibility remain open
-- [ ] Manifest parsing, SHA-256 artifact verification and package-to-filesystem binding
+- [x] Manifest parsing, SHA-256 artifact verification and package-to-filesystem binding
 - [ ] Runtime ABI and device-level integration verification
 - [ ] Verified Android Wine + FEXCore WoW64 package integration
 - [ ] Vulkan device and surface integration
