@@ -79,3 +79,14 @@ The verifier rejects missing, duplicate or unknown runtime roles and wrong binar
 ## Publisher authenticity
 
 Publisher signature verification is still not enabled. A SHA-256 digest in a manifest detects accidental or malicious artifact changes only when the manifest itself is trusted; it does not authenticate the manifest author. The next security gate needs a vetted Ed25519 implementation available on both Android and host builds, a separately provisioned trusted public key, a canonical signed payload format, and negative tests for modified payloads, unknown keys and invalid signatures. Until then, do not treat downloaded manifests as trusted or execute packages from untrusted sources.
+
+
+## Detached Ed25519 package signatures
+
+`verify_signed_runtime_package(manifest_path, package_root, signature_path, trusted_public_key_hex)` verifies a detached Ed25519 signature over the exact manifest file bytes before parsing the package or accepting artifact metadata. The sidecar signature is 64 bytes encoded as 128 hexadecimal characters (optional trailing whitespace is trimmed). The trusted public key is 32 bytes encoded as 64 hexadecimal characters and is passed by the caller from an independent trust store. The package cannot nominate its own trust key.
+
+After signature verification, the function runs the complete package verifier: manifest structure, path containment, SHA-256 digests, and required Wine/FEX ELF/PE roles. A changed manifest, malformed signature or wrong public key is rejected. Tests use a fixed RFC 8032 test key only; its private key is test-only and is not embedded in production code.
+
+The verifier uses the TweetNaCl 20140427 C reference implementation, vendored under `third_party/tweetnacl`. It is portable to the host and Android NDK. The upstream reference implementation has not been independently audited as part of this project; deployments requiring stronger assurance should replace it with a maintained, independently audited cryptographic library. The OS-backed `/dev/urandom` adapter exists only to satisfy TweetNaCl's key-generation symbol; Engine uses the library for verification and does not generate signing keys.
+
+This feature does not provision a production trust store, rotate/revoke keys, fetch signed packages, or authorize execution. The caller must pin/provision the public key securely and must not accept a public key shipped alongside the package.
