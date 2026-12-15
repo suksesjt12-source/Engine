@@ -60,3 +60,45 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release
       - name: Build Android core
         run: cmake --build build-android --parallel 2
+
+  libsodium-android-arm64-validation:
+    name: Pinned libsodium Android ARM64 validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+      - name: Install Android NDK
+        run: sdkmanager --install "ndk;27.2.12479018" < <(yes)
+        shell: bash
+      - name: Download and verify pinned libsodium release
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            https://github.com/jedisct1/libsodium/releases/download/1.0.22-RELEASE/libsodium-1.0.22.tar.gz \
+            --output /tmp/libsodium-1.0.22.tar.gz
+          echo "adbdd8f16149e81ac6078a03aca6fc03b592b89ef7b5ed83841c086191be3349  /tmp/libsodium-1.0.22.tar.gz" | sha256sum --check
+          mkdir /tmp/libsodium-src
+          tar -xzf /tmp/libsodium-1.0.22.tar.gz --strip-components=1 -C /tmp/libsodium-src
+      - name: Build libsodium for Android ARM64
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
+          export NDK_PLATFORM=android-26
+          cd /tmp/libsodium-src
+          ./dist-build/android-armv8-a.sh
+      - name: Link Ed25519 positive and negative vector for Android
+        shell: bash
+        run: |
+          set -euo pipefail
+          NDK="$ANDROID_HOME/ndk/27.2.12479018"
+          TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          LIBDIR="/tmp/libsodium-src/libsodium-android-armv8-a+crypto"
+          "$TOOLCHAIN/aarch64-linux-android26-clang" \
+            -I"$LIBDIR/include" \
+            tests/libsodium_ed25519_smoke.c \
+            "$LIBDIR/lib/libsodium.a" -o /tmp/libsodium-ed25519-smoke
+          "$TOOLCHAIN/llvm-readelf" -h /tmp/libsodium-ed25519-smoke | grep -E 'Class:.*ELF64|Machine:.*AArch64'
